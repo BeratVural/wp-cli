@@ -1,0 +1,38 @@
+Updated: 2026-12-06T20:35:31+00:00
+
+gpg: keybox '/tmp/tmp.p09Apk4iRo/gnupg/pubring.kbx' created
+gpg: /tmp/tmp.p09Apk4iRo/gnupg/trustdb.gpg: trustdb created
+Updating and loading repositories:
+ WP CLI - Linux x86_64                  100% |   7.9 KiB/s |   3.6 KiB |  00m00s
+ https://beratvural.github.io/wp-cli/wp 100% |  14.5 KiB/s |   1.3 KiB |  00m00s
+Importing OpenPGP key 0x9EBFDCC7:
+ UserID     : "WP CLI Repository (BeratVural GitHub distribution)"
+ Fingerprint: 313D5C51E735764F2AE04020AB1137759EBFDCC7
+ From       : https://beratvural.github.io/wp-cli/wp-cli-signing-key.asc
+The key was successfully imported.
+ WP CLI - Linux x86_64                  100% |  10.7 KiB/s |   4.4 KiB |  00m00s
+Repositories loaded.
+Metadata cache created.
+Repository added. Install: sudo dnf install wp-cli
+Updating and loading repositories:
+Last metadata expiration check: 0:00:00 ago on 2026-12-06 20:34:32.
+Repositories loaded.
+Package Arch   Version   Repository      Size
+Installing:
+ wp-cli x86_64 0:0.1.1-1 wp-cli      27.1 MiB
+
+Transaction Summary:
+ Installing:         1 package
+
+Total size of inbound packages is 16 MiB. Need to download 16 MiB.
+After this operation, 27 MiB extra will be used (install 27 MiB, remove 0 B).
+[1/1] wp-cli-0:0.1.1-1.x86_64           100% |  17.9 MiB/s |  16.3 MiB |  00m01s
+--------------------------------------------------------------------------------
+[1/1] Total                             100% |  17.9 MiB/s |  16.3 MiB |  00m01s
+Running transaction
+[1/3] Verify package files              100% |  32.0   B/s |   1.0   B |  00m00s
+[2/3] Prepare transaction               100% | 500.0   B/s |   1.0   B |  00m00s
+[3/3] Installing wp-cli-0:0.1.1-1.x86_6 100% | 200.5 MiB/s |  27.1 MiB |  00m00s
+Complete!
+wp-cli 0.1.1 (linux/amd64; go1.27.4)
+PUBLIC HTTPS Fedora setup and dnf install wp-cli passed.

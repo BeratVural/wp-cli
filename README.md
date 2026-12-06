@@ -1,5 +1,9 @@
 # WP CLI: native WhatsApp terminal client
 
+Updated: 2026-12-06T20:35:31+00:00
+
+Public distribution is live at https://beratvural.github.io/wp-cli/ with source at https://github.com/BeratVural/wp-cli and release wp-cli-v0.1.1. Downloaded the real HTTPS setup scripts and installed wp-cli by name in Ubuntu 24.04 and Fedora 44 containers; signature checks remained enabled. See packaging/GITHUB.md for one-time repository setup. No paid infrastructure is configured.
+
 Updated: 2026-12-06T20:28:06+00:00
 
 Ubuntu APT and Fedora RPM distribution is prepared for https://beratvural.github.io/wp-cli/ with public source at https://github.com/BeratVural/wp-cli. See packaging/GITHUB.md for one-time client setup, signing, maintenance and GitHub Free limits. Package version comes from packaging/VERSION. Each installation retains independent personal state; no account keys or messages are published.

@@ -1,5 +1,9 @@
 # Two-phase delivery status
 
+Updated: 2026-12-06T20:35:31+00:00
+
+GitHub distribution is complete: source, versioned Release, signed APT/RPM repositories and setup page are public. Production HTTPS install-by-name acceptance passed on Ubuntu 24.04/Fedora 44 containers. The remaining personal live-account acceptance is still performed by each user.
+
 Updated: 2026-12-06T20:30:59+00:00
 
 Local signed APT/RPM install-by-name acceptance is complete for Ubuntu 24.04/Fedora 44. The owner-authorized publisher is ready; no further permission is needed for the stated public GitHub repository. Live account checks remain separate.

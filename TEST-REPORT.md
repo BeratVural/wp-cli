@@ -1,5 +1,9 @@
 # Validation and acceptance report
 
+Updated: 2026-12-06T20:35:31+00:00
+
+Public acceptance passed: the production HTTPS setup-ubuntu.sh configured the signed APT source and apt install wp-cli installed 0.1.1 in a temporary Ubuntu 24.04 container. The production setup-fedora.sh configured the signed RPM source and dnf install wp-cli installed 0.1.1 in a temporary Fedora 44 container. Both commands resolved /usr/bin/wp-cli from /tmp. Logs: docs/validation/public-apt-install.txt and public-dnf-install.txt. GitHub source, gh-pages and release wp-cli-v0.1.1 are published. No real WhatsApp account was opened.
+
 Updated: 2026-12-06T20:30:59+00:00
 
 Signed repository acceptance passed: Ubuntu 24.04 installed wp-cli 0.1.1 by name using verified InRelease and package hashes; Fedora 44 installed it by name with both gpgcheck=1 and repo_gpgcheck=1. Tests used a loopback staging server, disposable containers and no personal state. gpgv verified APT and RPM metadata signatures. Public site/tracked-source checks found no private-key exports; private key permissions are 0700/0600. Evidence: docs/validation/apt-repository.txt and dnf-repository.txt.

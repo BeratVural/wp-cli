@@ -1,5 +1,9 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T20:35:31+00:00
+
+Public GitHub Pages and Release are live. Production HTTPS install evidence is committed under docs/validation/public-apt-install.txt and public-dnf-install.txt. Release wp-cli-v0.1.1 targets its compiled source revision from BUILD-INFO.txt; later documentation/publisher commits on main do not require mutating an immutable release.
+
 Updated: 2026-12-06T20:30:59+00:00
 
 Signed repository acceptance logs are committed under docs/validation. Local APT/DNF tests preserve signature verification and install by package name. Fedora setup may use -y for metadata-key import only after the pinned fingerprint is verified. Private keys remain excluded from Git and the static site.

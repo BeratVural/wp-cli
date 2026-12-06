@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T20:35:31+00:00
+
+Published WP CLI 0.1.1 source, signed APT/RPM repositories and GitHub Release. Verified real HTTPS repository bootstrap and package installation in Ubuntu/Fedora containers.
+
 Updated: 2026-12-06T20:33:33+00:00
 
 Published source and signed package repositories to GitHub Pages. Handle Pages auto-enable during initial publishing and tag binary source revisions from BUILD-INFO.txt.
