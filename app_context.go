@@ -13,20 +13,30 @@ import (
 // easier to test and maintain.
 type AppContext struct {
 	// UI Widgets
-	App         *tview.Application
-	TextView    *tview.TextView
-	TextInput   *tview.InputField
-	TopBar      *tview.TextView
-	LeftPane    *tview.Flex
-	ChatTable   *tview.Table
-	GroupTable  *tview.Table
-	StatusTable *tview.Table
+	App             *tview.Application
+	TextView        *tview.TextView
+	TextInput       *tview.InputField
+	SearchInput     *tview.InputField
+	ChatFilter      string
+	LastSeen        string
+	TopBar          *tview.TextView
+	ChatHeader      *tview.TextView
+	Workspace       *workspaceLayout
+	Multiline       *tview.TextArea
+	ComposePane     *tview.Flex
+	MultilineActive bool
+	LeftPane        *tview.Flex
+	ChatTable       *tview.Table
+	GroupTable      *tview.Table
+	StatusTable     *tview.Table
 
 	// UI State
 	CurrentReceiver messages.Chat
 	CurRegions      []messages.Message
 	MouseState      bool
 	AllChats        []*messages.Conversation
+	Drafts          map[string]string
+	Connected       bool
 	RenderingList   bool // true while RenderChatTable is restoring selection
 
 	// Backend

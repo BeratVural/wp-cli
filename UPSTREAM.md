@@ -1,5 +1,10 @@
 # Upstream and local development
 
+Updated: 2026-12-06T12:50:02+00:00
+
+Phase 1 UI work is now implemented locally: terminal-inherited theme, unified recent chats, sidebar search, compact date-separated history, responsive single-panel layout, keyboard traversal, multiline editor and per-chat in-memory drafts. The upstream protocol, SQL schema and dependency versions remain intact. CLI, broader lifecycle fixes and Phase 2 requirements remain outstanding.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 Source: https://github.com/PalWorks/whatscli

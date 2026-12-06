@@ -1,5 +1,23 @@
 # Test report
 
+Updated: 2026-12-06T12:50:02+00:00
+
+**Table TR2: UI foundation evidence**
+
+| Check | Result | Evidence |
+|---|---|---|
+| UI go test ./... | PASS, four packages | .tools/ui-test.log, .tools/ui-race.log |
+| UI race tests | PASS including full synthetic application loop | .tools/ui-race.log |
+| UI go vet ./... and build | PASS | .tools/ui-vet.log, .tools/ui-build.log |
+| Resize | PASS at 120x32, 60x18, 30x8, 12x3, 1x1, 100x24 | TestResponsiveWorkspace |
+| Keyboard | PASS, Tab/Shift+Tab, Enter opens, arrows do not open, typed letters do not dispatch | TestKeyboardNavigationAndTyping |
+| Draft/multiline/Unicode | PASS, switching, search, newline payload, Turkish and emoji | TestDraftsAndMultiline, TestSidebarSearchPreservesDraft |
+| Full command queue | PASS, no UI blocking or discarded input | TestFullQueuePreservesInput |
+| TUI shutdown | PASS with simulation screen, no WhatsApp manager started | TestSyntheticApplicationLifecycle |
+
+Text snapshots are in `.tools/ui-snapshots.log`. This verifies rendering and event handling in tcell's simulation backend, not GNOME terminal or a real WhatsApp session. A first lifecycle test found a race caused by the test calling tview.Stop twice concurrently; cleanup now waits for the single queued stop to complete. The final race run passes.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 This is an interim report, not daily-driver acceptance.

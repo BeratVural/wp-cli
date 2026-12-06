@@ -6,6 +6,17 @@ _Last updated: 2026-10-31T18:03:42+00:00 (released v1.6.6)_
 
 ## [Unreleased]
 
+Updated: 2026-12-06T12:50:02+00:00
+
+### Local minimalist UI
+
+- Unified chat/group list, private sidebar search, inline previews, active title and compact date separators.
+- Terminal-inherited colors and responsive single-panel layout below 80 columns.
+- Tab/Shift+Tab, command palette, attachment prompt, new-recipient command and redraw shortcuts.
+- Explicit multiline editing mode and in-memory drafts preserved across chat switches and searches.
+- Non-blocking command enqueueing that keeps input when the backend is busy; arrows no longer open chats.
+- Synthetic resize, Unicode, keyboard, full-queue and complete TUI lifecycle tests.
+
 Updated: 2026-12-06T12:39:27+00:00
 
 ### Local Linux foundation

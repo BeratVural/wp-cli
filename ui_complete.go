@@ -68,7 +68,7 @@ var commandHints = []commandHint{
 // completingCommand reports whether text is a command name still being typed:
 // the prefix and no space yet.
 func completingCommand(text, prefix string) bool {
-	return prefix != "" && strings.HasPrefix(text, prefix) && !strings.ContainsAny(text, " \t")
+	return prefix != "" && strings.HasPrefix(text, prefix) && !strings.ContainsAny(text, " \t\n")
 }
 
 // commandEntries returns the drop-down lines for text, or nil when text is
@@ -153,7 +153,6 @@ func setupCommandCompletion(input *tview.InputField) {
 			if index >= 0 && index < len(chatChoices) {
 				SetDisplayedChat(chatFromConversation(chatChoices[index]))
 			}
-			input.SetText("")
 			return true
 		}
 		input.SetText(completedText(text, commandPrefix()))
@@ -217,7 +216,7 @@ func chatEntry(c *messages.Conversation) string {
 	if r := []rune(name); len(r) > 36 {
 		name = string(r[:35]) + "…"
 	}
-	return tview.Escape(fmt.Sprintf("%-36s %s", name, formatRelativeTime(c.LastMsgTime)))
+	return tview.Escape(fmt.Sprintf("%-36s %s", messages.SafeLabel(name), formatRelativeTime(c.LastMsgTime)))
 }
 
 // chatFromConversation is the UI chat for a chat list entry.
@@ -247,8 +246,7 @@ func openChatByName(param string) bool {
 
 // handleFindChat starts a chat search on the input line.
 func handleFindChat(ev *tcell.EventKey) *tcell.EventKey {
-	ctx.App.SetFocus(ctx.TextInput)
-	ctx.TextInput.SetText(commandPrefix() + "select ")
-	ctx.TextInput.Autocomplete()
+	saveDraft()
+	ctx.App.SetFocus(ctx.SearchInput)
 	return nil
 }

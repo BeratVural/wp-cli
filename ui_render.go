@@ -19,15 +19,24 @@ import (
 
 // get a string representation of all messages for chat
 func getMessagesString(msgs []messages.Message) string {
-	out := ""
+	var out strings.Builder
+	day := ""
 	for _, msg := range msgs {
 		if strings.TrimSpace(msg.Text) == "" {
 			continue // skip empty/protocol messages
 		}
-		out += getTextMessageString(&msg)
-		out += "\n"
+		if date := messageDate(msg.Timestamp); date != day {
+			day = date
+			out.WriteString("[::d]" + day + "[::-]\n")
+		}
+		out.WriteString(getTextMessageString(&msg))
+		out.WriteByte('\n')
 	}
-	return out
+	return out.String()
+}
+
+func messageDate(timestamp uint64) string {
+	return time.Unix(int64(timestamp), 0).Format("02 Jan 2006")
 }
 
 // create a formatted string with regions based on message ID from a text message
@@ -40,7 +49,7 @@ func getTextMessageString(msg *messages.Message) string {
 		text = "[" + config.Config.Colors.ForwardedText + "]" + text + "[-]"
 	}
 	tim := time.Unix(int64(msg.Timestamp), 0)
-	time := tim.Format("02-01-06 15:04:05")
+	time := tim.Format("15:04")
 	out += "[\""
 	out += strings.Map(func(r rune) rune {
 		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' {
@@ -104,6 +113,9 @@ func formatRelativeTime(timestamp int64) string {
 // if any, then the time of the last message.
 func chatTimeText(conv *messages.Conversation) string {
 	ts := formatRelativeTime(conv.LastMsgTime)
+	if ts == "just now" {
+		ts = "now"
+	}
 	if conv.Unread == 0 {
 		return ts
 	}
@@ -116,152 +128,78 @@ func chatTimeText(conv *messages.Conversation) string {
 
 // RenderChatTable renders the status, chat and group tables from ctx.AllChats
 func RenderChatTable() {
-	// Snapshot current selection by JID
-	var selectedStatusJID string
-	var selectedChatJID string
-	var selectedGroupJID string
-
-	if rowS, _ := ctx.StatusTable.GetSelection(); rowS >= 0 && rowS < ctx.StatusTable.GetRowCount() {
-		if cell := ctx.StatusTable.GetCell(rowS, 0); cell != nil {
-			if ref := cell.GetReference(); ref != nil {
-				selectedStatusJID = ref.(*messages.Conversation).JID
-			}
+	selected := ""
+	row, _ := ctx.ChatTable.GetSelection()
+	if row >= 0 && row < ctx.ChatTable.GetRowCount() {
+		if c, ok := ctx.ChatTable.GetCell(row, 0).GetReference().(*messages.Conversation); ok {
+			selected = c.JID
 		}
 	}
-	if rowC, _ := ctx.ChatTable.GetSelection(); rowC >= 0 && rowC < ctx.ChatTable.GetRowCount() {
-		if cell := ctx.ChatTable.GetCell(rowC, 0); cell != nil {
-			if ref := cell.GetReference(); ref != nil {
-				selectedChatJID = ref.(*messages.Conversation).JID
-			}
-		}
-	}
-	if rowG, _ := ctx.GroupTable.GetSelection(); rowG >= 0 && rowG < ctx.GroupTable.GetRowCount() {
-		if cell := ctx.GroupTable.GetCell(rowG, 0); cell != nil {
-			if ref := cell.GetReference(); ref != nil {
-				selectedGroupJID = ref.(*messages.Conversation).JID
-			}
-		}
-	}
-
-	displayList := ctx.AllChats
-
-	// The time column (with the unread count) must stay visible, so names
-	// are cut to the width left over by the widest time cell.
-	tsWidth := 0
-	for _, conv := range displayList {
-		if w := tview.TaggedStringWidth(chatTimeText(conv)); w > tsWidth {
-			tsWidth = w
-		}
-	}
-	// Sidebar width minus the grid and table borders, the time and a space.
-	nameWidth := config.Config.Ui.ChatSidebarWidth - 4 - tsWidth - 1
-	if nameWidth < 8 {
-		nameWidth = 8
-	}
-
-	// Keep each list where the user scrolled it. Setting the offset also
-	// stops tview from following the end of a table that was empty when it
-	// was first drawn, which showed the oldest chats at startup.
-	offS, _ := ctx.StatusTable.GetOffset()
-	offC, _ := ctx.ChatTable.GetOffset()
-	offG, _ := ctx.GroupTable.GetOffset()
-	defer func() {
-		ctx.StatusTable.SetOffset(offS, 0)
-		ctx.ChatTable.SetOffset(offC, 0)
-		ctx.GroupTable.SetOffset(offG, 0)
-	}()
-
-	ctx.StatusTable.Clear()
+	offset, _ := ctx.ChatTable.GetOffset()
+	ctx.RenderingList = true
+	defer func() { ctx.RenderingList = false }()
 	ctx.ChatTable.Clear()
+	ctx.StatusTable.Clear()
 	ctx.GroupTable.Clear()
-
-	sIdx := 0
-	cIdx := 0
-	gIdx := 0
-
-	// Indexes to restore
-	newRowS := 0
-	newRowC := 0
-	newRowG := 0
-
+	selectedRow := 0
+	displayList := ctx.AllChats
+	if ctx.ChatFilter != "" {
+		displayList = matchChats(displayList, ctx.ChatFilter, len(displayList))
+	}
 	for _, conv := range displayList {
-		// Skip archived chats
 		if conv.IsArchived {
 			continue
 		}
-
-		// Name cell
 		name := conv.Name
 		if name == "" {
-			name = conv.JID // Fallback
+			name = conv.JID
 		}
-
-		// Pinned indicator
 		if conv.IsPinned {
-			name = "📌 " + name
+			name = "* " + name
 		}
-
-		cell := tview.NewTableCell(tview.Escape(messages.SafeLabel(name))).
-			SetReference(conv).
-			SetExpansion(1).
-			SetMaxWidth(nameWidth).
-			SetSelectable(true)
-
-		// Time cell (right-aligned, dim) with the unread count in front
-		tsCell := tview.NewTableCell(chatTimeText(conv)).
-			SetAlign(tview.AlignRight).
-			SetSelectable(true).
-			SetExpansion(0)
-
-		// Color & Split
-		if conv.JID == messages.STATUSSUFFIX {
-			// Status
-			cell.SetTextColor(tcell.ColorYellow) // Distinct color
-			tsCell.SetTextColor(tcell.ColorDimGray)
-			ctx.StatusTable.SetCell(sIdx, 0, cell)
-			ctx.StatusTable.SetCell(sIdx, 1, tsCell)
-			if conv.JID == selectedStatusJID {
-				newRowS = sIdx
-			}
-			sIdx++
-		} else if strings.HasSuffix(conv.JID, messages.GROUPSUFFIX) {
-			// Group
-			cell.SetTextColor(tcell.ColorNames[config.Config.Colors.ListGroup])
-			tsCell.SetTextColor(tcell.ColorDimGray)
-			ctx.GroupTable.SetCell(gIdx, 0, cell)
-			ctx.GroupTable.SetCell(gIdx, 1, tsCell)
-			if conv.JID == selectedGroupJID {
-				newRowG = gIdx
-			}
-			gIdx++
-		} else {
-			// Contact
-			cell.SetTextColor(tcell.ColorNames[config.Config.Colors.ListContact])
-			tsCell.SetTextColor(tcell.ColorDimGray)
-			ctx.ChatTable.SetCell(cIdx, 0, cell)
-			ctx.ChatTable.SetCell(cIdx, 1, tsCell)
-			if conv.JID == selectedChatJID {
-				newRowC = cIdx
-			}
-			cIdx++
+		if strings.HasSuffix(conv.JID, messages.GROUPSUFFIX) {
+			name = "# " + name
+		}
+		// One compact row: the name leads, with a muted preview when space permits.
+		label := tview.Escape(messages.SafeLabel(name))
+		if conv.Preview != "" {
+			label += " [::d]" + tview.Escape(messages.SafeLabel(conv.Preview)) + "[::-]"
+		}
+		row := ctx.ChatTable.GetRowCount()
+		ctx.ChatTable.SetCell(row, 0, tview.NewTableCell(label).SetReference(conv).
+			SetExpansion(1).SetMaxWidth(config.Config.Ui.ChatSidebarWidth-12).
+			SetTextColor(tcell.ColorNames[config.Config.Colors.ListContact]))
+		ctx.ChatTable.SetCell(row, 1, tview.NewTableCell(chatTimeText(conv)).
+			SetAlign(tview.AlignRight).SetTextColor(tcell.ColorGray))
+		if conv.JID == selected {
+			selectedRow = row
 		}
 	}
-
-	// Restore selection — guard prevents SetSelectionChangedFunc from
-	// firing SetDisplayedChat during this programmatic Select().
-	ctx.RenderingList = true
-	if ctx.StatusTable.GetRowCount() > 0 {
-		ctx.StatusTable.Select(newRowS, 0)
-	}
-
 	if ctx.ChatTable.GetRowCount() > 0 {
-		ctx.ChatTable.Select(newRowC, 0)
+		ctx.ChatTable.Select(selectedRow, 0)
 	}
+	ctx.ChatTable.SetOffset(offset, 0)
+	width := config.Config.Ui.ChatSidebarWidth
+	if ctx.Workspace != nil && ctx.Workspace.sidebarWidth > 0 {
+		width = ctx.Workspace.sidebarWidth
+	}
+	setChatColumnWidths(width)
+}
 
-	if ctx.GroupTable.GetRowCount() > 0 {
-		ctx.GroupTable.Select(newRowG, 0)
+func setChatColumnWidths(width int) {
+	timeWidth := 0
+	for row := 0; row < ctx.ChatTable.GetRowCount(); row++ {
+		if w := tview.TaggedStringWidth(ctx.ChatTable.GetCell(row, 1).Text); w > timeWidth {
+			timeWidth = w
+		}
 	}
-	ctx.RenderingList = false
+	nameWidth := width - timeWidth - 1
+	if nameWidth < 1 {
+		nameWidth = 1
+	}
+	for row := 0; row < ctx.ChatTable.GetRowCount(); row++ {
+		ctx.ChatTable.GetCell(row, 0).SetMaxWidth(nameWidth)
+	}
 }
 
 // imageViewerTimeout bounds one run of show_command, so a hung viewer is

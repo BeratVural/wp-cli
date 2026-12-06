@@ -1,5 +1,14 @@
 <p align="center">
 
+Updated: 2026-12-06T12:50:02+00:00
+
+The Phase 1 UI now uses a unified recent-chat list (contacts and groups), inline muted previews, unread/time cells, a sidebar search field and a compact message stream with date separators. At widths below 80 columns it shows one panel; Esc and Tab move between chats and messages. Colors inherit the terminal defaults; errors and connection state retain semantic colors. Mouse input defaults off so terminal selection works.
+
+Tab / Shift+Tab cycle the list, history and input. Ctrl+F searches chats; Ctrl+K opens the existing command chooser; Ctrl+U starts a file-path attachment command; Ctrl+N starts `/send <recipient-id> <text>` for a new chat; Ctrl+L redraws; Ctrl+G opens help; Ctrl+Q quits, including from help. The previous reconnect shortcut is Ctrl+O and mark-read is Alt+R, reserving Ctrl+R for reply work. Existing custom mappings remain in the config, but the new fixed shortcuts take precedence.
+
+Ctrl+J opens the multiline editor (Shift+Enter works where the terminal distinguishes it). Enter inserts a newline, Ctrl+S submits, Esc saves back to the inline composer. Drafts survive chat switches and searches in memory; persistent drafts across application restarts remain open. A full backend queue preserves input and reports busy instead of freezing the TUI.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 ## Local native-client development

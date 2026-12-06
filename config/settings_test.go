@@ -44,8 +44,8 @@ func TestDefaults_KeyBindings(t *testing.T) {
 }
 
 func TestDefaults_Colors(t *testing.T) {
-	if Config.Colors.Background != "black" {
-		t.Errorf("expected default Background 'black', got %q", Config.Colors.Background)
+	if Config.Colors.Background != "default" {
+		t.Errorf("expected default Background 'default', got %q", Config.Colors.Background)
 	}
 	if Config.Colors.Positive != "green" {
 		t.Errorf("expected default Positive 'green', got %q", Config.Colors.Positive)

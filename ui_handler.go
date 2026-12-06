@@ -17,6 +17,9 @@ type UiHandler struct{}
 func (u UiHandler) NewMessage(msg messages.Message) {
 	// QueueUpdateDraw must be called from a goroutine to avoid blocking the caller.
 	go ctx.App.QueueUpdateDraw(func() {
+		if len(ctx.CurRegions) == 0 || messageDate(ctx.CurRegions[len(ctx.CurRegions)-1].Timestamp) != messageDate(msg.Timestamp) {
+			PrintText("[::d]" + messageDate(msg.Timestamp) + "[::-]")
+		}
 		ctx.CurRegions = append(ctx.CurRegions, msg)
 		PrintText(getTextMessageString(&msg))
 	})

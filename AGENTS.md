@@ -1,5 +1,10 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T12:50:02+00:00
+
+The UI is now assembled in ui_workspace.go; keep Draw free of calls to Application.GetFocus/SetFocus because tview holds its application lock while drawing. Use widget HasFocus and change focus only in event handlers. enqueueCommand is non-blocking and must preserve user input when full. Do not reintroduce automatic chat opening on arrow selection. Ctrl+J activates TextArea editing; Ctrl+S submits and Esc saves. UI tests use a simulation screen and synthetic channels without starting the WhatsApp session manager.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 ## Local branch status

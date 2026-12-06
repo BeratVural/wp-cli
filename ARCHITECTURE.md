@@ -1,5 +1,12 @@
 # Architecture
 
+Updated: 2026-12-06T12:50:02+00:00
+
+The upstream table/backend contracts are retained, with contacts and groups rendered into ChatTable. Hidden legacy group/status table objects remain for compatibility with the existing handlers. The layout is built in setupUI and adapts during Draw, using focus state without acquiring Application's draw lock. There is no resize polling. Draw computes bounded column widths; sidebar search filters the cached conversation snapshot. UI actions enqueue commands without blocking; a full queue preserves the draft.
+
+The one-line InputField keeps upstream command/chat completion. A tview TextArea provides an explicit multiline editing mode. Drafts are an in-memory map keyed by chat ID. Programmatic list restoration and arrow movement do not open a chat or mark it read; Enter opens it. Redundant TextView changed callbacks were removed because backend UI updates already queue a draw.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 ## Local security foundation

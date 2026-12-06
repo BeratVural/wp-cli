@@ -1,5 +1,10 @@
 # Roadmap & Backlog: WhatsCLI
 
+Updated: 2026-12-06T12:50:02+00:00
+
+Phase 1 UI work is implemented: monochrome defaults, unified chat list with search/previews/unread/time, active title, date separators, responsive one-panel navigation, focus traversal, multiline mode, in-memory drafts, command palette and non-blocking UI command submission. CLI commands, stronger session lifecycle and the remaining Phase 1 acceptance work are still open. Phase 2 remains open in full; persistent drafts, reply/edit/reaction sending and receipt presentation are among its requirements.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 ## Local project: two-phase implementation

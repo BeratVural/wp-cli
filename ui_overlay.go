@@ -47,7 +47,12 @@ func helpText(km *config.Keymap, prefix string) string {
 		{km.FindChat, "Find a chat by name"},
 		{km.FocusInput, "Type a message or a command"},
 		{km.FocusChats, "Go to the chat list (Up/Down, Enter opens)"},
-		{km.SwitchPanels, "Next panel"},
+		{km.SwitchPanels + " / Shift+Tab", "Next / previous panel"},
+		{"Ctrl+K", "Command palette"},
+		{"Ctrl+U", "Attach a file by path"},
+		{"Ctrl+N", "New chat: recipient ID and text"},
+		{"Ctrl+L", "Redraw terminal"},
+		{"Ctrl+J / Shift+Enter", "Multiline editor: Enter newline, Ctrl+S send, Esc save"},
 		{km.FocusMessages, "Select a message (then the keys below)"},
 		{"Esc", "Back to typing"},
 		{km.CommandBacklog, "Ask the phone for older messages"},
@@ -153,6 +158,9 @@ func closeOverlay() {
 
 // globalKeys handles F1 and the overlay's own keys before the key map.
 func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
+	if ev.Key() == tcell.KeyCtrlQ {
+		return handleQuit(ev)
+	}
 	if overlayName != "" {
 		switch {
 		case ev.Key() == tcell.KeyEscape, ev.Key() == tcell.KeyEnter, ev.Key() == tcell.KeyF1, ev.Key() == tcell.KeyCtrlG,
@@ -164,6 +172,66 @@ func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
 		}
 		return nil // nothing else reaches the screen behind
 	}
+	if ctx.MultilineActive && ctx.Multiline.HasFocus() {
+		switch ev.Key() {
+		case tcell.KeyCtrlS:
+			if sendComposerText(ctx.Multiline.GetText()) {
+				ctx.MultilineActive = false
+				ctx.App.SetFocus(ctx.TextInput)
+			}
+			return nil
+		case tcell.KeyEscape:
+			ctx.TextInput.SetText(ctx.Multiline.GetText())
+			ctx.MultilineActive = false
+			ctx.App.SetFocus(ctx.TextInput)
+			return nil
+		case tcell.KeyCtrlG, tcell.KeyF1:
+		default:
+			return ev // Ctrl+K/U/R and plain letters belong to the text editor.
+		}
+	}
+	switch ev.Key() {
+	case tcell.KeyBacktab:
+		cycleFocus(-1)
+		return nil
+	case tcell.KeyCtrlK:
+		beginInputCommand(commandPrefix())
+		return nil
+	case tcell.KeyCtrlU:
+		beginInputCommand(commandPrefix() + "upload ")
+		return nil
+	case tcell.KeyCtrlN:
+		beginInputCommand(commandPrefix() + "send ")
+		return nil
+	case tcell.KeyCtrlL:
+		go ctx.App.Sync()
+		return nil
+	case tcell.KeyCtrlJ:
+		openMultiline()
+		return nil
+	case tcell.KeyEnter:
+		if ev.Modifiers()&tcell.ModShift != 0 {
+			openMultiline()
+			return nil
+		}
+	case tcell.KeyEscape:
+		if ctx.SearchInput.HasFocus() {
+			ctx.SearchInput.SetText("")
+			ctx.App.SetFocus(ctx.ChatTable)
+			return nil
+		}
+		if ctx.TextInput.HasFocus() {
+			if strings.HasPrefix(ctx.TextInput.GetText(), commandPrefix()) {
+				ctx.TextInput.SetText(ctx.Drafts[ctx.CurrentReceiver.Id])
+			} else {
+				saveDraft()
+				ctx.App.SetFocus(ctx.ChatTable)
+			}
+		} else {
+			ctx.App.SetFocus(ctx.TextInput)
+		}
+		return nil
+	}
 	if ev.Key() == tcell.KeyF1 || ev.Key() == tcell.KeyCtrlG {
 		showOverlay("help")
 		return nil
@@ -173,7 +241,7 @@ func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
 
 // statusText is the left part of the top bar.
 func statusText(connected bool) string {
-	state := "[" + config.Config.Colors.Negative + "]offline[-]"
+	state := "[" + config.Config.Colors.UnreadCount + "]offline[-]"
 	if connected {
 		state = "[" + config.Config.Colors.Positive + "]online[-]"
 	}

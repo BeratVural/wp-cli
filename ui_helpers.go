@@ -45,6 +45,8 @@ func PrintHelp() {
 // battery fields of SessionStatus are not sent by multi-device WhatsApp and
 // are not shown.)
 func UpdateStatusBar(statusInfo messages.SessionStatus) {
+	ctx.Connected = statusInfo.Connected
+	ctx.LastSeen = statusInfo.LastSeen
 	out := statusText(statusInfo.Connected)
 	if statusInfo.LastSeen != "" {
 		out += "  [::d]" + tview.Escape(messages.SafeLabel(statusInfo.LastSeen)) + "[::-]"
@@ -65,8 +67,13 @@ func chatForID(id string) messages.Chat {
 
 // sets the current chat, loads text from storage to TextView
 func SetDisplayedChat(chat messages.Chat) {
+	if !enqueueCommand(messages.Command{Name: "select", Params: []string{chat.Id}}) {
+		return
+	}
+	saveDraft()
 	ctx.CurrentReceiver = chat
+	ctx.MultilineActive = false
+	ctx.TextInput.SetText(ctx.Drafts[chat.Id])
 	ctx.TextView.Clear()
 	ctx.TextView.SetTitle(tview.Escape(messages.SafeLabel(chat.Name)))
-	ctx.SessionManager.CommandChannel <- messages.Command{Name: "select", Params: []string{ctx.CurrentReceiver.Id}}
 }

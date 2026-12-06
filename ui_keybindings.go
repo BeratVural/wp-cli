@@ -12,6 +12,7 @@ import (
 	"github.com/PalWorks/whatscli/messages"
 	"github.com/atotto/clipboard"
 	"github.com/gdamore/tcell/v2"
+	"github.com/rivo/tview"
 )
 
 func handleFocusMessage(ev *tcell.EventKey) *tcell.EventKey {
@@ -41,34 +42,31 @@ func handleFocusContacts(ev *tcell.EventKey) *tcell.EventKey {
 }
 
 func handleSwitchPanels(ev *tcell.EventKey) *tcell.EventKey {
-	focus := ctx.App.GetFocus()
-	if focus == ctx.TextInput && commandListOpen() {
-		return ev // Tab picks from the command drop-down (ui_complete.go)
+	if ctx.TextInput.HasFocus() && commandListOpen() {
+		return ev
 	}
-	ResetMsgSelection()
-	if focus == ctx.TextInput {
-		if ctx.StatusTable != nil && ctx.StatusTable.GetRowCount() > 0 {
-			ctx.App.SetFocus(ctx.StatusTable)
-		} else {
-			ctx.App.SetFocus(ctx.ChatTable)
-		}
-	} else if focus == ctx.StatusTable {
-		ctx.App.SetFocus(ctx.ChatTable)
-	} else if focus == ctx.ChatTable {
-		ctx.App.SetFocus(ctx.GroupTable)
-	} else {
-		if ctx.StatusTable != nil && ctx.StatusTable.GetRowCount() > 0 {
-			ctx.App.SetFocus(ctx.StatusTable)
-		} else {
-			ctx.App.SetFocus(ctx.ChatTable)
-		}
-	}
+	cycleFocus(1)
 	return nil
+}
+
+func cycleFocus(direction int) {
+	order := []tview.Primitive{ctx.ChatTable, ctx.TextView, ctx.TextInput}
+	if ctx.MultilineActive {
+		order[2] = ctx.Multiline
+	}
+	current := ctx.App.GetFocus()
+	for i, p := range order {
+		if p == current {
+			ctx.App.SetFocus(order[(i+direction+len(order))%len(order)])
+			return
+		}
+	}
+	ctx.App.SetFocus(ctx.ChatTable)
 }
 
 func handleCommand(command string) func(ev *tcell.EventKey) *tcell.EventKey {
 	return func(ev *tcell.EventKey) *tcell.EventKey {
-		ctx.SessionManager.CommandChannel <- messages.Command{Name: command, Params: nil}
+		enqueueCommand(messages.Command{Name: command, Params: nil})
 		return nil
 	}
 }
@@ -135,7 +133,6 @@ func safeWriteClipboard(text string) (err error) {
 }
 
 func handleQuit(ev *tcell.EventKey) *tcell.EventKey {
-	ctx.SessionManager.CommandChannel <- messages.Command{Name: "disconnect", Params: nil}
 	ctx.App.Stop()
 	return nil
 }
@@ -164,7 +161,7 @@ func handleMessageCommand(command string) func(ev *tcell.EventKey) *tcell.EventK
 		if len(hls) > 0 {
 			// Keep the selection and focus so several keys can be used on
 			// the same message; Esc returns to the input field.
-			ctx.SessionManager.CommandChannel <- messages.Command{Name: command, Params: []string{hls[0]}}
+			enqueueCommand(messages.Command{Name: command, Params: []string{hls[0]}})
 		}
 		return nil
 	}
@@ -390,14 +387,14 @@ func LoadShortcuts() {
 	keysMessages.SetRune(tcell.ModNone, 'G', handleMessagesLast)
 	keysMessages.SetRune(tcell.ModCtrl, 'u', handleMessagesMove(-10))
 	keysMessages.SetRune(tcell.ModCtrl, 'd', handleMessagesMove(10))
-	keysMessages.SetKey(tcell.ModNone, tcell.KeyTab, handleMessagePanelTab)
+	keysMessages.SetKey(tcell.ModNone, tcell.KeyTab, handleSwitchPanels)
 	ctx.TextView.SetInputCapture(keysMessages.Capture)
 	keysChatPanel := cbind.NewConfiguration()
 	keysChatPanel.SetRune(tcell.ModCtrl, 'u', handleChatPanelUp)
 	keysChatPanel.SetRune(tcell.ModCtrl, 'd', handleChatPanelDown)
 	keysChatPanel.SetKey(tcell.ModNone, tcell.KeyUp, handleChatPanelUp)
 	keysChatPanel.SetKey(tcell.ModNone, tcell.KeyDown, handleChatPanelDown)
-	keysChatPanel.SetKey(tcell.ModNone, tcell.KeyTab, handleChatPanelTab)
+	keysChatPanel.SetKey(tcell.ModNone, tcell.KeyTab, handleSwitchPanels)
 	ctx.ChatTable.SetInputCapture(keysChatPanel.Capture)
 
 	keysGroupPanel := cbind.NewConfiguration()
@@ -417,43 +414,82 @@ func LoadShortcuts() {
 
 // EnterCommand is the DoneFunc for the input field
 func EnterCommand(key tcell.Key) {
-	if key == tcell.KeyEnter {
-		cmd := ctx.TextInput.GetText()
-		if len(cmd) == 0 {
+	if key != tcell.KeyEnter {
+		return
+	}
+	text := ctx.TextInput.GetText()
+	if strings.TrimSpace(text) == "" {
+		return
+	}
+	if strings.HasPrefix(text, commandPrefix()) {
+		input := strings.Fields(strings.TrimPrefix(text, commandPrefix()))
+		if len(input) == 0 {
 			return
 		}
-		if strings.HasPrefix(cmd, config.Config.General.CmdPrefix) {
-			PrintText(commandEcho(cmd, time.Now()))
-			ctx.TextView.ScrollToEnd()
-			input := strings.Fields(cmd)
-			// Input[0] is the command (e.g., "/help")
-			// We remove the prefix to get "help"
-			cm := strings.TrimPrefix(input[0], config.Config.General.CmdPrefix)
-			var params []string
-			if len(input) > 1 {
-				params = input[1:]
-			}
-			if cm == "select" && len(params) > 0 && openChatByName(strings.Join(params, " ")) {
-				ctx.TextInput.SetText("")
+		name, params := input[0], input[1:]
+		if name == "select" && len(params) > 0 {
+			target := strings.Join(params, " ")
+			if openChatByName(target) {
 				return
 			}
-			if cm == "select" && len(params) == 1 {
-				ctx.CurrentReceiver = chatForID(params[0])
-				ctx.TextView.SetTitle(ctx.CurrentReceiver.Name)
-			}
-			ctx.SessionManager.CommandChannel <- messages.Command{Name: cm, Params: params}
-		} else {
-			if ctx.CurrentReceiver.Id == "" {
-				PrintText("no receiver")
-				ctx.TextInput.SetText("")
-				return
-			}
-			ctx.SessionManager.CommandChannel <- messages.Command{Name: "send", Params: []string{ctx.CurrentReceiver.Id, cmd}}
+			SetDisplayedChat(chatForID(target))
+			return
 		}
-		ctx.TextInput.SetText("")
-	} else if key == tcell.KeyEsc {
-		ctx.TextInput.SetText("")
+		if enqueueCommand(messages.Command{Name: name, Params: params}) {
+			PrintText(commandEcho(text, time.Now()))
+			ctx.TextInput.SetText(ctx.Drafts[ctx.CurrentReceiver.Id])
+		}
+		return
 	}
+	sendComposerText(text)
+}
+
+func sendComposerText(text string) bool {
+	if strings.TrimSpace(text) == "" {
+		return false
+	}
+	if ctx.CurrentReceiver.Id == "" {
+		PrintText("Open a chat before sending; your draft is preserved.")
+		return false
+	}
+	if !enqueueCommand(messages.Command{Name: "send", Params: []string{ctx.CurrentReceiver.Id, text}}) {
+		return false
+	}
+	delete(ctx.Drafts, ctx.CurrentReceiver.Id)
+	ctx.TextInput.SetText("")
+	return true
+}
+
+// enqueueCommand never lets a full backend queue freeze keyboard input.
+func enqueueCommand(command messages.Command) bool {
+	select {
+	case ctx.SessionManager.CommandChannel <- command:
+		return true
+	default:
+		PrintText("Busy: command queue is full. Your input is preserved; retry shortly.")
+		return false
+	}
+}
+
+func saveDraft() {
+	if ctx.Drafts == nil {
+		ctx.Drafts = make(map[string]string)
+	}
+	text := ctx.TextInput.GetText()
+	if ctx.MultilineActive {
+		text = ctx.Multiline.GetText()
+	}
+	if !strings.HasPrefix(text, commandPrefix()) {
+		ctx.Drafts[ctx.CurrentReceiver.Id] = text
+	}
+}
+
+func beginInputCommand(text string) {
+	saveDraft()
+	ctx.MultilineActive = false
+	ctx.TextInput.SetText(text)
+	ctx.App.SetFocus(ctx.TextInput)
+	ctx.TextInput.Autocomplete()
 }
 
 // get the next message id to select (highlighted + offset)
