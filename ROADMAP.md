@@ -1,5 +1,9 @@
 # Two-phase delivery status
 
+Updated: 2026-12-06T20:28:06+00:00
+
+Owner-authorized GitHub distribution follow-up: signed APT and RPM staging, HTTPS client setup and publication tooling are implemented for BeratVural/wp-cli. Publication and live repository install checks are the remaining distribution acceptance steps. No paid infrastructure is configured.
+
 Updated: 2026-12-06T20:04:21+00:00
 
 Fedora 44 RPM and Ubuntu 24.04 DEB install/remove checks passed in isolated containers. Portable installation and offline source rebuild also passed. Linux x86_64 release files are ready for the owner to distribute; live account acceptance remains per user.

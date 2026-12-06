@@ -1,5 +1,9 @@
 # WP CLI: Fedora ve Ubuntu kurulumu
 
+Updated: 2026-12-06T20:28:06+00:00
+
+Tek seferlik APT/RPM depo kurulumu için [GitHub dağıtım rehberini](GITHUB.md) kullanın. Depo eklendikten sonra sudo apt install wp-cli veya sudo dnf install wp-cli yeterlidir.
+
 Updated: 2026-12-06T20:04:21+00:00
 
 Kurulum ve kaldırma Ubuntu 24.04 ve Fedora 44 konteynerlerinde doğrulandı. Taşınabilir kurulum ve verilen kaynaktan çevrimdışı derleme de geçti. GNOME görünümü ve gerçek WhatsApp hesabı davranışı kullanıcı testidir.
@@ -11,14 +15,14 @@ Paketler Linux x86_64 (Intel/AMD 64 bit) içindir. ARM cihazlarda bu binary kull
 ## Ubuntu
 
 ```sh
-sudo apt install ./wp-cli_0.1.0-1_amd64.deb
+sudo apt install ./wp-cli_0.1.1-1_amd64.deb
 wp-cli
 ```
 
 ## Fedora
 
 ```sh
-sudo dnf install ./wp-cli-0.1.0-1.x86_64.rpm
+sudo dnf install ./wp-cli-0.1.1-1.x86_64.rpm
 wp-cli
 ```
 
@@ -27,8 +31,8 @@ Paket yöneticisi Wayland panosu için wl-clipboard, dosya açmak için xdg-util
 ## Sudo olmadan, iki dağıtımda da
 
 ```sh
-tar -xzf wp-cli-0.1.0-linux-amd64.tar.gz
-cd wp-cli-0.1.0-linux-amd64
+tar -xzf wp-cli-0.1.1-linux-amd64.tar.gz
+cd wp-cli-0.1.1-linux-amd64
 ./install.sh
 wp-cli
 ```
@@ -55,4 +59,4 @@ Program gayriresmî bir istemcidir. Canlı hesap davranışı kullanıcı taraf�
 
 ## Kaynaktan yeniden üretme
 
-Kaynak arşivini aç, Go 1.27.4 ve GCC hazırken `scripts/bootstrap-packaging.sh` çalıştır. Bu betik sistem paketleri kurmadan proje içinde sabitlenmiş musl 1.2.6 ve nFPM 2.49.0 araçlarını hazırlar. `GOPROXY=off GOFLAGS=-mod=vendor scripts/build-portable.sh` statik binary üretir. Kaynak içinde musl arşivi de verilir; bootstrap bunu yeniden indirmez. Paket üretmek için Git checkout içinde `WP_CLI_VERSION=0.1.0 scripts/package.py` çalıştır. Yayın paketleyicisi git ls-files yerine git archive HEAD kullanır; temiz ve commit edilmiş kaynak gerektirir. Rust yalnızca animasyon karelerini değiştirmek için gereklidir: `scripts/rebuild-intro.sh`.
+Kaynak arşivini aç, Go 1.27.4 ve GCC hazırken `scripts/bootstrap-packaging.sh` çalıştır. Bu betik sistem paketleri kurmadan proje içinde sabitlenmiş musl 1.2.6 ve nFPM 2.49.0 araçlarını hazırlar. `GOPROXY=off GOFLAGS=-mod=vendor scripts/build-portable.sh` statik binary üretir. Kaynak içinde musl arşivi de verilir; bootstrap bunu yeniden indirmez. Paket üretmek için Git checkout içinde `WP_CLI_VERSION=0.1.1 scripts/package.py` çalıştır. Yayın paketleyicisi git ls-files yerine git archive HEAD kullanır; temiz ve commit edilmiş kaynak gerektirir. Rust yalnızca animasyon karelerini değiştirmek için gereklidir: `scripts/rebuild-intro.sh`.

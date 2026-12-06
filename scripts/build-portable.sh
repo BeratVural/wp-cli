@@ -5,7 +5,7 @@ export CGO_ENABLED=1 GOOS=linux GOARCH=amd64 GOAMD64=v1
 CC=${CC:-"$PWD/.tools/musl/bin/musl-gcc"}
 export CC
 command -v "$CC" >/dev/null 2>&1 || { echo 'Set CC to musl-gcc; see packaging/README-TR.md.' >&2; exit 1; }
-version=${WP_CLI_VERSION:-0.1.0}
+version=${WP_CLI_VERSION:-$(cat packaging/VERSION)}
 case "$version" in *[!0-9A-Za-z.+-]*|'') echo 'Invalid version' >&2; exit 1;; esac
 go_bin=${GO_BIN:-go}
 build_vcs=auto

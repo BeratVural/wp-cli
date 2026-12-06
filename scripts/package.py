@@ -12,7 +12,7 @@ import tempfile
 
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
-version = os.environ.get('WP_CLI_VERSION', '0.1.0')
+version = os.environ.get('WP_CLI_VERSION', (root / 'packaging/VERSION').read_text().strip())
 if not re.fullmatch(r'\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.]+)?', version):
     raise SystemExit('Use a semantic WP_CLI_VERSION')
 if subprocess.check_output(['git', 'status', '--porcelain']).strip():

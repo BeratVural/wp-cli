@@ -1,5 +1,9 @@
 # Architecture
 
+Updated: 2026-12-06T20:28:06+00:00
+
+GitHub distribution keeps source on main, static signed package metadata/packages on gh-pages and versioned archives on GitHub Releases. No application backend is introduced. APT Signed-By and package pinning restrict trust to wp-cli; DNF checks package and metadata signatures and uses includepkgs=wp-cli. Signing secrets stay local under ignored build storage, separate from published public key/site files. All client state remains per local OS user.
+
 Updated: 2026-12-06T19:59:30+00:00
 
 startup_intro.go plays 52 original Vural ASCII frames at 25 ms intervals from an embedded gzip asset (four viewport sizes). The unmodified Rust core and generator live under branding/vural-intro; Rust is needed only to regenerate assets. Playback restores the screen on signal and never reads keys or starts WhatsApp. Release binaries statically link musl 1.2.6 and SQLite via CGO, use Go DNS/user lookup, and have no ELF interpreter. Existing whatscli XDG paths remain for compatibility. Packaging uses explicit binary manifests and a clean git source archive with vendored modules.

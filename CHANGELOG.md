@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T20:28:06+00:00
+
+Added signed GitHub Pages APT/RPM repositories, client setup files, pinned signing fingerprint and repository package restrictions. RPMs and repository metadata are signed; release checksums are signed too. Added an explicit GitHub publisher and version file; preserved upstream while gating its legacy release workflow. Public distribution is now owner-authorized.
+
 Updated: 2026-12-06T20:04:21+00:00
 
 Verified native package install/remove on Fedora 44 and Ubuntu 24.04, preserved synthetic user data, and rebuilt shipped sources offline. Source-archive builds skip unavailable VCS metadata.

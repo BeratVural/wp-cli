@@ -1,5 +1,9 @@
 # Validation and acceptance report
 
+Updated: 2026-12-06T20:28:06+00:00
+
+Repository follow-up: complete Go race, vet and build checks passed after packaging changes; generated setup scripts pass sh -n. Repository signature and actual apt/dnf installation checks follow signed metadata generation. No real WhatsApp account is used.
+
 Updated: 2026-12-06T20:04:21+00:00
 
 Package acceptance completed for Linux x86_64. Container tests validate installation and account-free commands; GNOME visual acceptance and live WhatsApp behavior remain user checks.
