@@ -204,7 +204,7 @@ func (u UiHandler) UpdateQR(qr string, attempt int, timeout int) {
 		// 3. Construct Full Output (Header + QR)
 		var output string
 		if timeout > 0 {
-			output = fmt.Sprintf("\n\n=== QR Code Generated (Attempt %d) - Auto-refreshing in %ds ===\n\nScan this with WhatsApp:\n\n", attempt, timeout)
+			output = fmt.Sprintf("\n\n=== QR Code Generated (Attempt %d) - Valid for %ds ===\n\nScan this with WhatsApp:\n\n", attempt, timeout)
 		} else {
 			output = fmt.Sprintf("\n\n=== QR Code Generated (Attempt %d) - Awaiting new QR code from WhatsApp Server ===\n\nScan this with WhatsApp:\n\n", attempt)
 		}

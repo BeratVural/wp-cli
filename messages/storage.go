@@ -20,6 +20,9 @@ type MessageDatabase struct {
 // Init initializes the message database with a file-based SQLite connection.
 func (md *MessageDatabase) Init() error {
 	dbPath := config.GetSessionFilePath() + "_meta.db"
+	if err := config.PrivateFile(dbPath); err != nil {
+		return err
+	}
 	db, err := sql.Open("sqlite3", dbPath+"?_journal_mode=WAL&_busy_timeout=5000")
 	if err != nil {
 		return fmt.Errorf("failed to open metadata db: %w", err)

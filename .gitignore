@@ -7,3 +7,11 @@ aur-out/
 
 # Maintainer-only documents (not published)
 DECISIONS.md
+
+# Local toolchain, test artifacts and personal data
+.tools/
+wa
+*.db
+*.db-wal
+*.db-shm
+*.lock

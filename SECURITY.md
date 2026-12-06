@@ -1,5 +1,16 @@
 # Security
 
+Updated: 2026-12-06T12:39:27+00:00
+
+## Local branch security status
+
+The local Linux branch now provisions the app directory with 0700 and the config/databases with 0600. Startup umask 0077 protects SQLite sidecars. Symlink files and symlink app directories are rejected. A lifetime instance lock prevents concurrent session ownership within this client. It does not coordinate with unmodified upstream binaries, which must not run against the same data.
+
+Protocol logging is disabled, including with --debug. Incoming message text, table names and chat titles have terminal controls removed and tview markup escaped; errors have the same treatment. Notification previews are opt-in via notification_preview, false by default. These controls do not provide encryption at rest: SQLite message history and device keys are still plaintext. No custom encryption has been introduced. GNOME Secret Service and SQLCipher evaluation remains open.
+
+This branch's authoritative verification is TEST-REPORT.md; historical release claims below refer to upstream only. No personal WhatsApp account, session or message was used.
+
+
 Threat notes, controls and reporting for WhatsCLI. Rationale for each control is in the maintainers' private decision log (D9, D14, D15, D17); open hardening work is in [ROADMAP.md](ROADMAP.md) §3.2.
 
 _Last updated: 2026-10-31T18:03:42+00:00 (edit authorisation row)_
@@ -31,15 +42,15 @@ WhatsCLI is a linked device of one WhatsApp account. Everything that arrives fro
 - A revoke that arrives before its target is ignored (row 19). A revoke overwrites the stored text and media data and cannot be undone (row 22).
 - `show` runs the external viewer named in `show_command` with the file path. The command comes from the user's own config, not from senders.
 - Actions are pinned to commit SHAs; a Dependabot pull request that changes a SHA needs the same review as any other change to the workflows.
-- The startup sweep has no age threshold: a second WhatsCLI instance started during a download would remove the first one's temp file (accepted).
+- The startup sweep has no age threshold. The local instance lock prevents a second instance of this binary; do not run an unmodified upstream binary on the same data.
 - `contact_id` is stored in the form received; do not treat it as a stable identity across phone-number and LID forms (row 21).
 
 ## 3. Secrets and local data
 
 - The repository holds no API keys, tokens or secrets. WhatsCLI has no backend of its own and calls no third-party API. Before every release, scan the repository and built binaries for key patterns (`AIza`, `sk-`, `ghp_`, `xox`, `eyJ`, `BEGIN PRIVATE KEY`, webhook URLs). Binaries are built with `-trimpath -ldflags "-s -w"`; no source maps or databases are shipped. Known false positive (checked 2026-10-31T07:03:48+00:00): one `AIza...` string in every binary comes from whatsmeow's WhatsApp protocol token dictionary (`binary/token/token.go`), not from this project; it is public and cannot be removed without breaking the protocol.
-- `~/.config/whatscli/session.db` holds the linked-device keys. Anyone who can read it can act as this linked device until it is unlinked from the phone (Settings, Linked Devices). The app does not set file permissions itself (verified: no `chmod` or restrictive mode in the code); [Unverified] the directory mode depends on the `xdg` library and your umask. Keep the directory private and out of backups and sync folders you do not control.
+- `~/.config/whatscli/session.db` holds the linked-device keys. Anyone who can read it can act as this linked device until it is unlinked from the phone (Settings, Linked Devices). The upstream baseline did not set file permissions; this local branch now enforces private modes at startup. Keep the directory private and out of backups and sync folders you do not control.
 - `session_meta.db` holds your message history in plain text. Same advice.
-- `whatscli --debug` writes verbose protocol logs to the terminal. [Inference] They can contain metadata about your chats; do not paste them into public issues without review.
+- `whatscli --debug` is retained as a legacy flag; protocol logging is disabled in this local branch.
 - Never commit `~/.config/whatscli`, `*.db`, `session.gob`, screenshots of chats, or `.env` files. `.gitignore` covers the binaries (`whatscli`, `whatscli.exe`), `dist/`, `release-assets/`, `aur-out/`, `.DS_Store` and the maintainers' local decision log only; add entries if you create other local files.
 - The dev machine's session was never used by automated work; live checks use a non-production number (TESTING.md).
 

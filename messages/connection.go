@@ -16,8 +16,9 @@ import (
 	waLog "go.mau.fi/whatsmeow/util/log"
 )
 
-// SetDebug enables or disables verbose WhatsApp protocol logging (T-2).
-func (sm *SessionManager) SetDebug(on bool) { sm.debug = on }
+// SetDebug is retained for source compatibility. Protocol logging is disabled
+// because it can expose identifiers, message contents and session metadata.
+func (sm *SessionManager) SetDebug(_ bool) {}
 
 // getConnection creates or returns the existing WhatsApp client.
 func (sm *SessionManager) getConnection() (*whatsmeow.Client, error) {
@@ -27,11 +28,11 @@ func (sm *SessionManager) getConnection() (*whatsmeow.Client, error) {
 	if sm.client == nil {
 		// Create database store for WhatsApp
 		dbPath := config.GetSessionFilePath() + ".db"
-		// T-2: Use verbose logger when debug mode is enabled.
-		var logger waLog.Logger = waLog.Noop
-		if sm.debug {
-			logger = waLog.Stdout("CLIENT", "DEBUG", true)
+		if err := config.PrivateFile(dbPath); err != nil {
+			return nil, err
 		}
+		// Never emit protocol logs, including when the legacy debug flag is set.
+		logger := waLog.Noop
 		container, err := sqlstore.New(context.Background(), "sqlite3", "file:"+dbPath+"?_foreign_keys=on", logger)
 		if err != nil {
 			return nil, fmt.Errorf("failed to connect to database: %v", err)
@@ -150,7 +151,7 @@ func (sm *SessionManager) loginWithQRCode(client *whatsmeow.Client) error {
 	sm.uiHandler.PrintText("Please scan the QR code with your phone")
 
 	// Request QR code
-	qrChan, err := client.GetQRChannel(context.Background())
+	qrChan, err := client.GetQRChannel(sm.rootContext())
 	if err != nil {
 		return fmt.Errorf("failed to get QR channel: %v", err)
 	}
@@ -159,55 +160,40 @@ func (sm *SessionManager) loginWithQRCode(client *whatsmeow.Client) error {
 		return fmt.Errorf("error connecting to WhatsApp: %v", err)
 	}
 
-	qrCount := 0
-	currentQR := ""
-	qrTimeout := 0
-	ticker := time.NewTicker(1 * time.Second)
-	defer ticker.Stop()
+	return sm.consumeQREvents(qrChan)
+}
 
+// consumeQREvents reacts only to QR lifecycle events and cancellation. A
+// closed channel is terminal, not a zero-value event to retry in a busy loop.
+func (sm *SessionManager) consumeQREvents(qrChan <-chan whatsmeow.QRChannelItem) error {
+	qrCount := 0
 	for {
 		select {
-		case evt := <-qrChan:
-			if evt.Event == "code" {
+		case <-sm.rootContext().Done():
+			return sm.rootContext().Err()
+		case evt, ok := <-qrChan:
+			if !ok {
+				return errors.New("QR pairing ended without success; use /login to retry")
+			}
+			switch evt.Event {
+			case "code":
 				qrCount++
 				if qrCount > 6 {
-					sm.uiHandler.PrintText("QR code attempt limit reached. Login timed out.")
-					sm.StatusChannel <- StatusMsg{false, errors.New("login timed out")}
-					return errors.New("QR code limit reached")
+					return errors.New("QR code attempt limit reached")
 				}
-
-				// Convert to ASCII QR code and print
-				terminal := qrcode.New()
-				qrStr := terminal.Get(evt.Code)
-
-				currentQR = string(*qrStr)
-				// whatsmeow shows the first code for 60s and later ones for 20s.
-				qrTimeout = int(evt.Timeout.Seconds())
-
-				// Atomic Update
-				sm.uiHandler.UpdateQR(currentQR, qrCount, qrTimeout)
-
-			} else if evt.Event == "success" {
+				qr := qrcode.New().Get(evt.Code)
+				sm.uiHandler.UpdateQR(string(*qr), qrCount, int(evt.Timeout.Seconds()))
+			case "success":
 				sm.uiHandler.ReplaceText("Successfully logged in!")
-				sm.StatusChannel <- StatusMsg{true, nil}
-
-				// Load existing chats after successful login
+				select {
+				case sm.StatusChannel <- StatusMsg{true, nil}:
+				case <-sm.rootContext().Done():
+					return sm.rootContext().Err()
+				}
 				go sm.loadRecentChats()
-
 				return nil
-			} else if evt.Event == "timeout" {
-				sm.uiHandler.PrintText("QR code timeout. Waiting for new code...")
-			} else if evt.Event == "error" {
-				return fmt.Errorf("QR code event error")
-			}
-		case <-ticker.C:
-			if qrTimeout > 0 && currentQR != "" {
-				qrTimeout--
-				sm.uiHandler.UpdateQR(currentQR, qrCount, qrTimeout)
-			} else if qrTimeout == 0 && currentQR != "" {
-				// Prevent negative countdown, just show waiting
-				qrTimeout = -1
-				sm.uiHandler.UpdateQR(currentQR, qrCount, 0) // Show 0s
+			case "timeout", "error":
+				return errors.New("QR pairing timed out or failed; use /login to retry")
 			}
 		}
 	}

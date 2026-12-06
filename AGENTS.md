@@ -1,5 +1,14 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T12:39:27+00:00
+
+## Local branch status
+
+The owner explicitly requests meaningful local commits and no public repository or push. The local target is Linux x86_64. The original requirements are in docs/local/PROJECT.md; UPSTREAM.md records the baseline and remaining two-phase work. Go is project-local at .tools/go/bin/go; set GOTOOLCHAIN=local, GOPATH=$PWD/.tools/gopath and GOCACHE=$PWD/.tools/cache. All tests must use synthetic XDG homes under .tools/test-xdg/.
+
+Protocol logging is disabled. PrivateFile and a lifetime Linux flock guard startup; SafeText plus tview escaping guard display boundaries. Preserve these controls and the explicit approval requirement for live account use.
+
+
 > Canonical instructions for every AI agent working in this repository (Claude Code, Gemini, Cursor, Copilot, Codex). `CLAUDE.md`, `GEMINI.md` and `.cursorrules` point here. Change rules here only.
 >
 > _Last updated: 2026-10-31T18:03:42+00:00 (edit_incoming.go)_

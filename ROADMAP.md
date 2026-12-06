@@ -1,5 +1,12 @@
 # Roadmap & Backlog: WhatsCLI
 
+Updated: 2026-12-06T12:39:27+00:00
+
+## Local project: two-phase implementation
+
+The requirements in docs/local/PROJECT.md govern this local branch. Phase 1 is active; Phase 2 follows. Initial private storage, session ownership, safe rendering, notification privacy and QR cancellation changes are implemented with synthetic tests. Responsive monochrome UI, keyboard/composer work and CLI remain in Phase 1. Daily-use messaging gaps, Wayland attachments, lifecycle hardening, performance, installers and complete acceptance evidence remain open. See UPSTREAM.md for the baseline inventory.
+
+
 > **The single source of truth for forward-looking work.** Anything not shipped lives here. If an item needs more than a paragraph, it has a subsection in §8 or a file linked from §6. Shipped history is in [CHANGELOG.md](CHANGELOG.md), system design in [ARCHITECTURE.md](ARCHITECTURE.md), the verification procedure in [TESTING.md](TESTING.md).
 >
 > **Start at §0.** It lists every open item, one row each. §2.2 is the ledger: the same open rows plus every closed one.

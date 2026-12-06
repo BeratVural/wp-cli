@@ -1,5 +1,14 @@
 # Architecture
 
+Updated: 2026-12-06T12:39:27+00:00
+
+## Local security foundation
+
+Linux startup sets umask 0077 and acquires a lifetime flock on the session lock file before opening databases. A second local instance fails without opening a second WhatsApp connection or sweeping the first instance's downloads. PrivateFile provisions 0700 app directories and 0600 config/database files; symlink files and app directories are rejected. Existing XDG paths are preserved pending a reviewed migration design.
+
+SafeText removes terminal commands at display boundaries; tview tags are escaped separately for untrusted message text and labels. SQLite keeps original message contents. Notifications have a separate notification_preview switch, false by default. Protocol loggers are always Noop. QR pairing consumes lifecycle events and root-context cancellation without a countdown polling loop.
+
+
 System design of WhatsCLI as it is in the code at `v1.6.2`. Decisions and their reasons are in the maintainers' private decision log; agent rules in [AGENTS.md](AGENTS.md).
 
 _Last updated: 2026-10-31T16:55:57+00:00 (describes v1.6.2)_

@@ -1,4 +1,11 @@
 <p align="center">
+
+Updated: 2026-12-06T12:39:27+00:00
+
+## Local native-client development
+
+The local Linux development branch retains the upstream protocol and storage architecture. Initial changes add private file permissions, an exclusive session lock, terminal-control sanitization, notification preview privacy and QR lifecycle cancellation. Protocol logging is disabled even with the legacy debug flag. This is work in progress; daily-driver readiness has not been established. See [UPSTREAM.md](UPSTREAM.md), [TEST-REPORT.md](TEST-REPORT.md) and [the original requirements](docs/local/PROJECT.md). No live-account test has been run.
+
   <img src="/doc/screenshot.png?raw=true" alt="WhatsCLI Screenshot" width="700">
 </p>
 

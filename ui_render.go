@@ -35,19 +35,24 @@ func getTextMessageString(msg *messages.Message) string {
 	colorMe := config.Config.Colors.ChatMe
 	colorContact := config.Config.Colors.ChatContact
 	out := ""
-	text := tview.Escape(msg.Text)
+	text := tview.Escape(messages.SafeText(msg.Text))
 	if msg.Forwarded {
 		text = "[" + config.Config.Colors.ForwardedText + "]" + text + "[-]"
 	}
 	tim := time.Unix(int64(msg.Timestamp), 0)
 	time := tim.Format("02-01-06 15:04:05")
 	out += "[\""
-	out += msg.Id
+	out += strings.Map(func(r rune) rune {
+		if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || r == '-' || r == '_' {
+			return r
+		}
+		return -1
+	}, msg.Id)
 	out += "\"]"
 	if msg.FromMe { //msg from me
 		out += "[-::d](" + time + ") [" + colorMe + "::b]Me: [-::-]" + text
 	} else { // message from others
-		out += "[-::d](" + time + ") [" + colorContact + "::b]" + tview.Escape(msg.ContactShort) + ": [-::-]" + text
+		out += "[-::d](" + time + ") [" + colorContact + "::b]" + tview.Escape(messages.SafeLabel(msg.ContactShort)) + ": [-::-]" + text
 	}
 	out += "[\"\"]"
 	return out
@@ -196,7 +201,7 @@ func RenderChatTable() {
 			name = "📌 " + name
 		}
 
-		cell := tview.NewTableCell(name).
+		cell := tview.NewTableCell(tview.Escape(messages.SafeLabel(name))).
 			SetReference(conv).
 			SetExpansion(1).
 			SetMaxWidth(nameWidth).

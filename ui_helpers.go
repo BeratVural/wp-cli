@@ -13,7 +13,7 @@ import (
 
 // prints text to the TextView
 func PrintText(txt string) {
-	fmt.Fprintln(ctx.TextView, txt)
+	fmt.Fprintln(ctx.TextView, messages.SafeText(txt))
 }
 
 // prints an error to the TextView
@@ -21,7 +21,7 @@ func PrintError(err error) {
 	if err == nil {
 		return
 	}
-	fmt.Fprintln(ctx.TextView, "["+config.Config.Colors.Negative+"]", err.Error(), "[-]")
+	fmt.Fprintln(ctx.TextView, "["+config.Config.Colors.Negative+"]", tview.Escape(messages.SafeText(err.Error())), "[-]")
 }
 
 // prints an error to the TextView
@@ -29,7 +29,7 @@ func PrintErrorMsg(text string, err error) {
 	if err == nil {
 		return
 	}
-	fmt.Fprintln(ctx.TextView, "["+config.Config.Colors.Negative+"]", text, err.Error(), "[-]")
+	fmt.Fprintln(ctx.TextView, "["+config.Config.Colors.Negative+"]", tview.Escape(messages.SafeText(text)), tview.Escape(messages.SafeText(err.Error())), "[-]")
 }
 
 // PrintHelp prints the welcome screen in the message pane (shown while no
@@ -47,7 +47,7 @@ func PrintHelp() {
 func UpdateStatusBar(statusInfo messages.SessionStatus) {
 	out := statusText(statusInfo.Connected)
 	if statusInfo.LastSeen != "" {
-		out += "  [::d]" + tview.Escape(statusInfo.LastSeen) + "[::-]"
+		out += "  [::d]" + tview.Escape(messages.SafeLabel(statusInfo.LastSeen)) + "[::-]"
 	}
 	ctx.TopBar.SetText(out)
 }
@@ -67,6 +67,6 @@ func chatForID(id string) messages.Chat {
 func SetDisplayedChat(chat messages.Chat) {
 	ctx.CurrentReceiver = chat
 	ctx.TextView.Clear()
-	ctx.TextView.SetTitle(chat.Name)
+	ctx.TextView.SetTitle(tview.Escape(messages.SafeLabel(chat.Name)))
 	ctx.SessionManager.CommandChannel <- messages.Command{Name: "select", Params: []string{ctx.CurrentReceiver.Id}}
 }

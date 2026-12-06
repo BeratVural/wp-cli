@@ -41,7 +41,6 @@ type SessionManager struct {
 	mu              sync.RWMutex
 	priorityQueue   PriorityQueue
 	convByJID       map[string]*Conversation
-	debug           bool // T-2: enable verbose WhatsApp protocol logging
 
 	// Root context for work that outlives a command: downloads, backlog
 	// requests and polling, revoke requests. Cancelled by Shutdown. Created
@@ -243,5 +242,8 @@ func notify(title, message string) error {
 		_, err := fmt.Printf("\a")
 		return err
 	}
-	return beeep.Notify(title, message, "")
+	if !config.Config.General.NotificationPreview {
+		title, message = "WhatsApp", "New message"
+	}
+	return beeep.Notify(SafeLabel(title), SafeLabel(message), "")
 }

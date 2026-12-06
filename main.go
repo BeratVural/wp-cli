@@ -5,6 +5,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"os"
 
 	"github.com/PalWorks/whatscli/config"
 	"github.com/PalWorks/whatscli/messages"
@@ -18,15 +19,23 @@ import (
 var VERSION string
 
 func main() {
+	// Protect SQLite sidecars and files created by dependencies.
+	privateUmask()
 	// T-2: Parse --debug flag before anything else.
-	debugMode := flag.Bool("debug", false, "Enable verbose WhatsApp protocol logging")
+	debugMode := flag.Bool("debug", false, "Legacy flag; protocol logging is disabled for privacy")
 	flag.Parse()
 
 	err := config.InitConfig()
 	if err != nil {
 		fmt.Printf("Failed to initialize config: %v\n", err)
-		return
+		os.Exit(1)
 	}
+	lock, err := lockInstance(config.GetSessionFilePath() + ".lock")
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	defer lock.Close()
 
 	// Initialize the application context (replaces package-level globals)
 	ctx = &AppContext{

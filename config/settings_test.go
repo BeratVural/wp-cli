@@ -6,6 +6,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/adrg/xdg"
 )
 
 func TestDefaults_CmdPrefix(t *testing.T) {
@@ -67,6 +69,9 @@ func TestGetHomeDir(t *testing.T) {
 }
 
 func TestGetSessionFilePath(t *testing.T) {
+	t.Cleanup(xdg.Reload)
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	xdg.Reload()
 	path := GetSessionFilePath()
 	if path == "" {
 		t.Error("GetSessionFilePath returned empty string")

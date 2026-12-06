@@ -26,6 +26,7 @@ type General struct {
 	CmdPrefix           string
 	ShowCommand         string
 	EnableNotifications bool
+	NotificationPreview bool
 	UseTerminalBell     bool
 	NotificationTimeout int64
 	BacklogMsgQuantity  int
@@ -80,6 +81,7 @@ var Config = IniFile{
 		CmdPrefix:           "/",
 		ShowCommand:         "jp2a --color",
 		EnableNotifications: false,
+		NotificationPreview: false,
 		UseTerminalBell:     false,
 		NotificationTimeout: 60,
 		BacklogMsgQuantity:  10,
@@ -128,11 +130,22 @@ var Config = IniFile{
 func InitConfig() error {
 	var err error
 	if configFilePath, err = xdg.ConfigFile("whatscli/whatscli.config"); err == nil {
+		if err = PrivateFile(configFilePath); err != nil {
+			return err
+		}
 		// add any new values
 		var cfg *ini.File
 		if cfg, err = ini.Load(configFilePath); err == nil {
 			cfg.NameMapper = ini.TitleUnderscore
 			cfg.ValueMapper = os.ExpandEnv
+			if info, statErr := os.Stat(configFilePath); statErr == nil && info.Size() == 0 {
+				if err = ini.ReflectFromWithMapper(cfg, &Config, ini.TitleUnderscore); err != nil {
+					return err
+				}
+				if err = cfg.SaveTo(configFilePath); err != nil {
+					return err
+				}
+			}
 			if section, err := cfg.GetSection("general"); err == nil {
 				section.MapTo(&Config.General)
 			}
@@ -144,13 +157,6 @@ func InitConfig() error {
 			}
 			if section, err := cfg.GetSection("colors"); err == nil {
 				section.MapTo(&Config.Colors)
-			}
-		} else {
-			cfg = ini.Empty()
-			cfg.NameMapper = ini.TitleUnderscore
-			cfg.ValueMapper = os.ExpandEnv
-			if err = ini.ReflectFromWithMapper(cfg, &Config, ini.TitleUnderscore); err == nil {
-				err = cfg.SaveTo(configFilePath)
 			}
 		}
 	}

@@ -6,6 +6,17 @@ _Last updated: 2026-10-31T18:03:42+00:00 (released v1.6.6)_
 
 ## [Unreleased]
 
+Updated: 2026-12-06T12:39:27+00:00
+
+### Local Linux foundation
+
+- Create private config and database files, reject symlinks, preserve malformed config, and restrict SQLite sidecars through the process umask.
+- Acquire an exclusive session lock before backend initialization.
+- Strip terminal control sequences from messages and labels, escape UI markup, and preserve Turkish and emoji text.
+- Disable protocol logging and make notification previews opt-in.
+- End QR pairing on closed channels, timeout or cancellation, without polling a countdown.
+- Retain upstream history, licenses and module versions; record the complete requested scope and baseline evidence.
+
 ## [1.6.6] - 2026-10-31
 
 ### Fixed
