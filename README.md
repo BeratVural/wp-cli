@@ -1,4 +1,8 @@
-# Native WhatsApp terminal client
+# WP CLI: native WhatsApp terminal client
+
+Updated: 2026-12-06T19:59:30+00:00
+
+Distribution now uses the wp-cli command and portable Linux x86_64 packages.
 
 Updated: 2026-12-06T18:12:06+00:00
 
@@ -8,27 +12,32 @@ Updated: 2026-12-06T17:45:11+00:00
 
 A personal Linux terminal client based on [PalWorks/whatscli](https://github.com/PalWorks/whatscli), retaining its Go, whatsmeow, tview and SQLite implementation. The source licenses and acknowledgements are preserved; this branch uses AGPL-3.0-only, with the original BSD QR component and commercial-license notice retained. The original README is archived in docs/archive/UPSTREAM-README-v1.6.6.md.
 
-The local implementation of both phases is delivered; live-account acceptance remains pending explicit owner approval. No real account has been paired, and this build is not yet declared daily-driver ready. The original full scope remains in [docs/local/PROJECT.md](docs/local/PROJECT.md).
+The local implementation of both phases is delivered; live-account acceptance remains pending explicit owner approval. Automated work has not paired a real account; live daily-use acceptance remains with the owner. The original full scope remains in [docs/local/PROJECT.md](docs/local/PROJECT.md).
 
-## Build and install
+## Fedora and Ubuntu installation
 
-Go 1.27.4 and GCC were used on Fedora 44 x86_64. Ubuntu is the intended deployment environment, but has not been exercised on this host. CGO is required for SQLite. The executable contains no browser, Node service or external backend.
+Linux x86_64 release artifacts are produced under release-assets/: an Ubuntu DEB, a Fedora RPM and a portable archive. All contain the same statically linked musl executable and a matching source archive with vendored dependencies. Each person links their own WhatsApp account on each device; personal sessions and messages are excluded from the release.
 
-```sh
-go build -trimpath -ldflags '-s -w' -o dist/wa .
-./dist/wa --offline  # browse local history without connecting
-./dist/wa doctor
-./dist/wa version
-./scripts/install.sh
-```
-
-The local toolchain used during development is `.tools/go/bin/go`; set GOTOOLCHAIN=local, GOPATH=$PWD/.tools/gopath and GOCACHE=$PWD/.tools/cache when using it. No system-wide Go installation was performed. The installer defaults to ~/.local and refuses an existing wa command or destination. Ensure ~/.local/bin is on PATH. A custom absolute prefix is supported through WA_PREFIX. No service is installed or enabled.
+See [Turkish installation guide](packaging/README-TR.md) for exact package commands. Both installers expose `wp-cli` from any working directory. The portable installer uses ~/.local/bin/wp-cli and refuses unmanaged command conflicts; set WP_CLI_PREFIX for a custom absolute prefix. The package managers install /usr/bin/wp-cli. Keep only one installation method per device, so an old ~/.local/bin copy does not shadow /usr/bin.
 
 ```sh
-WA_PREFIX="$HOME/.local" "$HOME/.local/share/wa/uninstall.sh"
+./scripts/bootstrap-packaging.sh   # local musl and nFPM tools; no system install
+./scripts/build-portable.sh        # Go 1.27.4 and GCC required to build
+./scripts/package.py               # committed source; creates DEB, RPM, tar.gz
 ```
 
-Uninstallation removes an unchanged installed binary and its receipt. It preserves configuration, session keys, message history and media. To update, uninstall the unchanged old binary and install the new build. A modified binary is retained for manual review.
+The development toolchain is `.tools/go/bin/go`; select it through GO_BIN and set GOTOOLCHAIN=local, GOPATH=$PWD/.tools/gopath and GOCACHE=$PWD/.tools/cache when appropriate. Runtime machines need neither Go nor Rust. Wayland clipboard and external media opening use optional wl-clipboard and xdg-utils tools.
+
+```sh
+wp-cli
+wp-cli --intro-only
+wp-cli --no-intro
+wp-cli --offline
+```
+
+The original Vural renderer supplies an embedded 1.3-second opening before the TUI starts. WP_CLI_NO_INTRO=1 disables it; small or redirected terminals skip it. New installations use darkorchid accents, while existing config files retain their values. Inspection commands do not show an opening. Ctrl+G opens help and Ctrl+Q exits.
+
+The portable installation can be upgraded by running its installer again when the previous binary matches its receipt. Uninstall using ~/.local/share/wp-cli/uninstall.sh; a modified binary is retained for manual review. Package-manager removal and the portable uninstaller preserve all personal configuration, keys, history and media.
 
 ## Commands and keys
 
@@ -36,14 +45,14 @@ Uninstallation removes an unchanged installed binary and its receipt. It preserv
 
 | Command | Behavior |
 |---|---|
-| wa | Open the interactive client |
-| wa login | Open the TUI to restore the saved session or show pairing QR |
-| wa logout | Connect and request device unlinking; retain local message history |
-| wa status | Inspect process ownership and its last connection event |
-| wa version | Print build and Go version |
-| wa doctor | Inspect local dependencies and storage permissions without contacting WhatsApp |
-| wa config | Show settings/storage locations and privacy settings, without creating files |
-| wa help | Show CLI help |
+| wp-cli | Open the interactive client |
+| wp-cli login | Open the TUI to restore the saved session or show pairing QR |
+| wp-cli logout | Connect and request device unlinking; retain local message history |
+| wp-cli status | Inspect process ownership and its last connection event |
+| wp-cli version | Print build and Go version |
+| wp-cli doctor | Inspect local dependencies and storage permissions without contacting WhatsApp |
+| wp-cli config | Show settings/storage locations and privacy settings, without creating files |
+| wp-cli help | Show CLI help |
 
 Running wa or wa login initiates a WhatsApp connection; wa --offline serves local history without connecting until you explicitly choose /login. Pairing requires scanning the QR code yourself. The development agent has not run either against a real account. Status, doctor, config, help and version never open a second WhatsApp connection. A stopped process is detected from the actual flock, not from a stale PID or status file.
 

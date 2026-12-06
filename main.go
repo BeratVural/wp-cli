@@ -25,7 +25,7 @@ func main() {
 	os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-func runTUI(offline bool) (result error) {
+func runTUI(offline, intro bool) (result error) {
 	if err := config.InitConfig(); err != nil {
 		return err
 	}
@@ -35,6 +35,11 @@ func runTUI(offline bool) (result error) {
 		return err
 	}
 	defer lock.Close()
+	if intro {
+		if err := playStartupIntro(os.Stdout); err != nil {
+			return err
+		}
+	}
 	reporter, err := newStatusReporter(lock, prefix+".status.json")
 	if err != nil {
 		return err
@@ -103,5 +108,5 @@ func runLogout() error {
 }
 
 func reportCLIError(err error) string {
-	return fmt.Sprintf("wa: %s", messages.SafeText(err.Error()))
+	return fmt.Sprintf("wp-cli: %s", messages.SafeText(err.Error()))
 }

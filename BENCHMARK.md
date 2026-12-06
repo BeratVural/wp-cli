@@ -1,5 +1,9 @@
 # Performance measurements
 
+Updated: 2026-12-06T19:59:30+00:00
+
+The new Vural opening intentionally adds 1.3 seconds to interactive startup. Earlier timing results below describe the earlier binary without an opening and are not measurements of this static release. The PTY benchmark now passes --no-intro to measure TUI startup separately. New production PTY checks observed about 1.33 seconds for opening plus an empty offline TUI and about 0.03 seconds for that TUI with --no-intro; these are smoke-test durations, not benchmark percentiles.
+
 Updated: 2026-12-06T17:45:11+00:00
 
 Host: Fedora 44 x86_64, Linux 7.3.4, glibc 2.43, AMD Ryzen 5 7500F (12 logical CPUs), Go 1.27.4, CGO enabled. The candidate is a stripped Linux executable. These are observed results on this host, not guarantees.

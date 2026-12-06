@@ -1,5 +1,9 @@
 # Validation and acceptance report
 
+Updated: 2026-12-06T20:00:30+00:00
+
+Distribution follow-up: full go test -race -count=1 -timeout=60s ./..., go vet ./..., go build ./..., SPDX, shell syntax and git diff checks passed. The four original Vural Rust frame tests pass. Production static-binary PTY checks cover preview, SIGTERM cleanup, opening-before-offline-TUI ordering, --no-intro and restored terminal modes (docs/validation/startup-pty.json). Temporary-prefix installer checks cover install, managed upgrade, uninstall and refusing an unmanaged command. The static binary executes version/doctor/account-free preview in Ubuntu 24.04 and Fedora 44 containers with networking disabled; personal data is not mounted. Native package installation checks follow artifact creation. No real WhatsApp account or media was used.
+
 Updated: 2026-12-06T18:12:06+00:00
 
 Owner feedback follow-up: synthetic regressions cover name-only history sync persistence, contact/push/business name events, saved-name priority and preserving labels for unnamed contacts. No personal account or storage was used. Full race tests, vet and build are rerun for the follow-up.

@@ -1,5 +1,9 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T19:59:30+00:00
+
+Distribution uses wp-cli. scripts/build-portable.sh builds static musl Linux amd64 with CGO SQLite, netgo/osusergo and GOAMD64=v1; scripts/package.py requires a clean commit and archives HEAD plus vendored modules. Preserve the explicit binary manifest and never bundle local XDG stores. startup_intro.go plays embedded original Vural frames for 1.3 s before account initialization; inspection, --no-intro and WP_CLI_NO_INTRO=1 skip it. Keep signal cleanup and PTY ordering tests.
+
 Updated: 2026-12-06T18:12:06+00:00
 
 Contact and app-state sync events refresh sidebar names from local stores. History PUSH_NAME payloads also update existing conversations because whatsmeow writes those names asynchronously. Never create empty DMs during contact refresh. Sidebar and message panes reserve one cell of horizontal padding; width calculations must include it.

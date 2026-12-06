@@ -15,3 +15,7 @@ wa
 *.db-wal
 *.db-shm
 *.lock
+
+# Python packaging checks
+__pycache__/
+*.pyc

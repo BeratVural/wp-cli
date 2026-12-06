@@ -12,7 +12,7 @@ def spawn():
  def terminal():
   os.setsid();fcntl.ioctl(0,termios.TIOCSCTTY,0)
  start=time.perf_counter()
- process=subprocess.Popen([str(repo/'dist/wa'),'--offline'],stdin=slave,stdout=slave,stderr=slave,env=env,preexec_fn=terminal,close_fds=True)
+ process=subprocess.Popen([str(repo/'dist/wa'),'--offline','--no-intro'],stdin=slave,stdout=slave,stderr=slave,env=env,preexec_fn=terminal,close_fds=True)
  os.close(slave)
  return process,master,start
 
@@ -81,7 +81,7 @@ try:
   ready,_=until(process,master,b'Getting around');latency.append((ready-begin)*1000)
   os.write(master,b'\x07');until(process,master,b'Messages')
 finally:stop(process,master,via_signal=True)
-report={'host':platform.platform(),'mode':'production --offline; isolated unpaired synthetic XDG; 120x32 PTY; 500 chats and 20000 stored messages','warm_start_ms':{'n':len(startup),'median':statistics.median(startup),'p95':sorted(startup)[-1],'min':min(startup),'max':max(startup)},'idle':{'seconds':wall,'cpu_percent_one_core':cpu,'rss_bytes':rss},'keyboard_help_open_ms':{'n':len(latency),'median':statistics.median(latency),'p95':sorted(latency)[-1],'max':max(latency)},'shutdown':{'ctrl_q_runs':13,'sigterm_runs':1,'exit_code':0},'raw_startup_ms':startup,'raw_key_ms':latency}
+report={'host':platform.platform(),'mode':'production --offline --no-intro; isolated unpaired synthetic XDG; 120x32 PTY; 500 chats and 20000 stored messages','warm_start_ms':{'n':len(startup),'median':statistics.median(startup),'p95':sorted(startup)[-1],'min':min(startup),'max':max(startup)},'idle':{'seconds':wall,'cpu_percent_one_core':cpu,'rss_bytes':rss},'keyboard_help_open_ms':{'n':len(latency),'median':statistics.median(latency),'p95':sorted(latency)[-1],'max':max(latency)},'shutdown':{'ctrl_q_runs':13,'sigterm_runs':1,'exit_code':0},'raw_startup_ms':startup,'raw_key_ms':latency}
 (repo/'.tools/performance-pty.json').write_text(json.dumps(report,indent=2)+'\n')
 print(json.dumps(report,indent=2),flush=True)
 

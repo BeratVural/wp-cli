@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T19:59:30+00:00
+
+Added portable wp-cli Linux x86_64 distribution: static musl CGO binary, Fedora RPM, Ubuntu DEB, safe user installer with managed upgrades and matching vendored source archives. Embedded the owner-provided Vural opening with responsive centered frames, darkorchid mark, terminal/signal cleanup and an account-free preview. New configurations use darkorchid accents; existing settings remain compatible.
+
 Updated: 2026-12-06T18:12:06+00:00
 
 Fixed numeric sidebar labels persisting after late contact sync, including name-only history events. Prefer saved names for new conversations and preserve existing names when contacts contain no name. Added subtle pane padding, bold unread names and clearer preview separators.

@@ -15,19 +15,22 @@ import (
 	"github.com/PalWorks/whatscli/messages"
 )
 
-const cliHelp = `wa - personal WhatsApp terminal client
+const cliHelp = `wp-cli - personal WhatsApp terminal client
 
-Usage: wa [--offline] [command]
+Usage: wp-cli [--offline] [--no-intro] [command]
 
-  wa           Open the keyboard-driven interface
-  wa --offline Browse local history without connecting
-  wa login     Open the interface to pair or restore the saved device
-  wa logout    Unlink the stored device, retaining local message history
-  wa status    Inspect the running process and its last connection event
-  wa version   Show build and Go version
-  wa doctor    Inspect local prerequisites without contacting WhatsApp
-  wa config    Show settings and storage locations without creating them
-  wa help      Show this help
+  wp-cli           Open the keyboard-driven interface
+  wp-cli --offline Browse local history without connecting
+  wp-cli login     Open the interface to pair or restore the saved device
+  wp-cli logout    Unlink the stored device, retaining local message history
+  wp-cli status    Inspect the running process and its last connection event
+  wp-cli version   Show build and Go version
+  wp-cli doctor    Inspect local prerequisites without contacting WhatsApp
+  wp-cli config    Show settings and storage locations without creating them
+  wp-cli help      Show this help
+
+  --no-intro     Skip the 1.3-second Vural opening
+  --intro-only   Preview the opening without opening an account
 
 No command sends messages from the command line. Pairing requires scanning
 an on-screen QR code. Use Ctrl+G for TUI help and Ctrl+Q to quit.
@@ -35,8 +38,10 @@ The legacy --debug flag is accepted; protocol logging remains disabled.
 `
 
 func runCLI(args []string, out, errOut io.Writer) int {
-	flags := flag.NewFlagSet("wa", flag.ContinueOnError)
+	flags := flag.NewFlagSet("wp-cli", flag.ContinueOnError)
 	flags.SetOutput(errOut)
+	noIntro := flags.Bool("no-intro", false, "skip startup animation")
+	introOnly := flags.Bool("intro-only", false, "preview startup animation without an account")
 	offline := flags.Bool("offline", false, "browse local history without connecting")
 	help := flags.Bool("help", false, "show help")
 	shortHelp := flags.Bool("h", false, "show help")
@@ -51,7 +56,7 @@ func runCLI(args []string, out, errOut io.Writer) int {
 	}
 	remaining := flags.Args()
 	if len(remaining) > 1 {
-		fmt.Fprintln(errOut, "wa: expected one command; run wa help")
+		fmt.Fprintln(errOut, "wp-cli: expected one command; run wp-cli help")
 		return 2
 	}
 	command := ""
@@ -62,11 +67,21 @@ func runCLI(args []string, out, errOut io.Writer) int {
 		command = "version"
 	}
 	var err error
+	if *introOnly {
+		if len(remaining) != 0 {
+			fmt.Fprintln(errOut, "wp-cli: --intro-only cannot be combined with a command")
+			return 2
+		}
+		if err := playStartupIntro(out); err != nil {
+			return 1
+		}
+		return 0
+	}
 	switch command {
 	case "help":
 		fmt.Fprint(out, cliHelp)
 	case "version":
-		fmt.Fprintf(out, "wa %s (%s/%s; %s)\n", appVersion(), runtime.GOOS, runtime.GOARCH, runtime.Version())
+		fmt.Fprintf(out, "wp-cli %s (%s/%s; %s)\n", appVersion(), runtime.GOOS, runtime.GOARCH, runtime.Version())
 	case "config":
 		err = printConfig(out)
 	case "doctor":
@@ -94,9 +109,9 @@ func runCLI(args []string, out, errOut io.Writer) int {
 			fmt.Fprintln(out, "Logout complete. Local message history retained.")
 		}
 	case "", "login":
-		err = runTUI(*offline)
+		err = runTUI(*offline, !*noIntro)
 	default:
-		fmt.Fprintf(errOut, "wa: unknown command %q; run wa help\n", messages.SafeLabel(command))
+		fmt.Fprintf(errOut, "wp-cli: unknown command %q; run wp-cli help\n", messages.SafeLabel(command))
 		return 2
 	}
 	if err != nil {

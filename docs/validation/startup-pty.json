@@ -1,0 +1,39 @@
+[
+  {
+    "arguments": [
+      "--intro-only"
+    ],
+    "sigterm": false,
+    "exit": 0,
+    "seconds": 1.326,
+    "restored_terminal": true
+  },
+  {
+    "arguments": [
+      "--intro-only"
+    ],
+    "sigterm": true,
+    "exit": 1,
+    "seconds": 0.172,
+    "restored_terminal": true
+  },
+  {
+    "arguments": [
+      "--offline"
+    ],
+    "sigterm": false,
+    "exit": 0,
+    "seconds": 1.333,
+    "restored_terminal": true
+  },
+  {
+    "arguments": [
+      "--offline",
+      "--no-intro"
+    ],
+    "sigterm": false,
+    "exit": 0,
+    "seconds": 0.03,
+    "restored_terminal": true
+  }
+]

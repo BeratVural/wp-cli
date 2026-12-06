@@ -1,0 +1,41 @@
+name: wp-cli
+arch: amd64
+platform: linux
+version: ${WP_CLI_VERSION}
+release: 1
+section: net
+priority: optional
+maintainer: WP CLI team
+homepage: https://github.com/PalWorks/whatscli
+description: |
+  Native keyboard-driven WhatsApp terminal client with a Vural opening.
+  Personal device linking; no shared team account or bundled session data.
+license: AGPL-3.0-only
+contents:
+  - src: ./dist/wp-cli
+    dst: /usr/bin/wp-cli
+    file_info:
+      mode: 0755
+  - src: ./README.md
+    dst: /usr/share/doc/wp-cli/README.md
+  - src: ./packaging/README-TR.md
+    dst: /usr/share/doc/wp-cli/README-TR.md
+  - src: ./SECURITY.md
+    dst: /usr/share/doc/wp-cli/SECURITY.md
+  - src: ./examples/wa.config
+    dst: /usr/share/doc/wp-cli/example.config
+  - src: ./LICENSE
+    dst: /usr/share/licenses/wp-cli/LICENSE
+  - src: ./LICENSE-COMMERCIAL.md
+    dst: /usr/share/licenses/wp-cli/LICENSE-COMMERCIAL.md
+  - src: ./third_party/qrcode-LICENSE
+    dst: /usr/share/licenses/wp-cli/qrcode-LICENSE
+  - src: ./third_party/musl-COPYRIGHT
+    dst: /usr/share/licenses/wp-cli/musl-COPYRIGHT
+  - src: ./release-assets/wp-cli-${WP_CLI_VERSION}-source.tar.gz
+    dst: /usr/share/doc/wp-cli/source.tar.gz
+  - src: ./third_party/go-LICENSE
+    dst: /usr/share/licenses/wp-cli/go-LICENSE
+recommends:
+  - wl-clipboard
+  - xdg-utils

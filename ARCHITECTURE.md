@@ -1,5 +1,9 @@
 # Architecture
 
+Updated: 2026-12-06T19:59:30+00:00
+
+startup_intro.go plays 52 original Vural ASCII frames at 25 ms intervals from an embedded gzip asset (four viewport sizes). The unmodified Rust core and generator live under branding/vural-intro; Rust is needed only to regenerate assets. Playback restores the screen on signal and never reads keys or starts WhatsApp. Release binaries statically link musl 1.2.6 and SQLite via CGO, use Go DNS/user lookup, and have no ELF interpreter. Existing whatscli XDG paths remain for compatibility. Packaging uses explicit binary manifests and a clean git source archive with vendored modules.
+
 Updated: 2026-12-06T17:45:11+00:00
 
 The application retains upstream Go, whatsmeow, tview/cbind and SQLite. The module path, protocol library, database driver and dependency versions are unchanged. No browser, external backend or telemetry service is introduced.

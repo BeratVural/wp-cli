@@ -1,5 +1,9 @@
 # Two-phase delivery status
 
+Updated: 2026-12-06T19:59:30+00:00
+
+Owner-requested distribution follow-up: Linux x86_64 static packaging and embedded Vural opening are implemented. Each user/device links independently; there is no shared team account or central service. Other CPU architectures remain outside this release. Automated checks use unpaired stores; live acceptance remains with users.
+
 Updated: 2026-12-06T18:12:06+00:00
 
 Owner feedback follow-up: fixed late contact/name-only history sync labels and refined monochrome pane spacing, selection and unread emphasis. Live verification remains with the owner.
