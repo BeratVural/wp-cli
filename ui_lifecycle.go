@@ -10,24 +10,25 @@ import (
 
 // queueUI admits updates before shutdown and tracks them until tview has
 // executed them. Normal quit drains the backend and these updates before Stop.
-func queueUI(update func()) {
+func queueUI(update func()) bool {
 	target := ctx
-	startUIWork(func() { target.App.QueueUpdateDraw(update) })
+	return startUIWork(func() { target.App.QueueUpdateDraw(update) })
 }
 
-func startUIWork(work func()) {
+func startUIWork(work func()) bool {
 	target := ctx
 	if target == nil || target.App == nil {
-		return
+		return false
 	}
 	target.uiMu.Lock()
 	if target.uiClosing {
 		target.uiMu.Unlock()
-		return
+		return false
 	}
 	target.uiWork.Add(1)
 	target.uiMu.Unlock()
 	go func() { defer target.uiWork.Done(); work() }()
+	return true
 }
 
 func requestQuit() {
@@ -48,6 +49,7 @@ func requestQuit() {
 			target.uiClosing = true
 			target.uiMu.Unlock()
 			target.uiWork.Wait()
+			cleanupClipboardFiles(target.ClipboardFiles)
 			target.App.QueueUpdate(func() { target.App.Stop() })
 		}()
 	})

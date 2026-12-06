@@ -22,6 +22,7 @@ type runtimeStatus struct {
 	Owner   string    `json:"owner"`
 	Mode    string    `json:"mode"`
 	State   string    `json:"state"`
+	Syncing bool      `json:"syncing"`
 	Updated time.Time `json:"updated"`
 	Running bool      `json:"-"`
 }
@@ -64,6 +65,7 @@ func (r *statusReporter) Publish(status messages.SessionStatus) {
 	} else {
 		r.latest.State = "offline"
 	}
+	r.latest.Syncing = status.Syncing
 	r.latest.Updated = time.Now().UTC()
 	r.mu.Unlock()
 	select {

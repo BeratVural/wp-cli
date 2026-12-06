@@ -47,6 +47,7 @@ func PrintHelp() {
 func UpdateStatusBar(statusInfo messages.SessionStatus) {
 	ctx.Connected = statusInfo.Connected
 	ctx.LastSeen = statusInfo.LastSeen
+	ctx.Typing, ctx.TypingChat, ctx.Syncing = statusInfo.Typing, statusInfo.TypingChat, statusInfo.Syncing
 	out := statusText(statusInfo.Connected)
 	if statusInfo.LastSeen != "" {
 		out += "  [::d]" + tview.Escape(messages.SafeLabel(statusInfo.LastSeen)) + "[::-]"

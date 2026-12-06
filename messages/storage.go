@@ -34,6 +34,9 @@ func (md *MessageDatabase) Init() error {
 // InitWithDB initializes the database schema using the provided *sql.DB.
 // This allows tests to inject an in-memory SQLite instance.
 func (md *MessageDatabase) InitWithDB(db *sql.DB) error {
+	// One metadata connection serializes SQLite writes and keeps :memory:
+	// injected stores shared by asynchronous command jobs.
+	db.SetMaxOpenConns(1)
 	md.db = db
 
 	_, err := md.db.Exec(`
@@ -96,7 +99,18 @@ func (md *MessageDatabase) InitWithDB(db *sql.DB) error {
 		return err
 	}
 
-	return nil
+	for _, col := range []struct{ name, def string }{
+		{"reply_id", "TEXT NOT NULL DEFAULT ''"}, {"reply_sender", "TEXT NOT NULL DEFAULT ''"},
+		{"reply_text", "TEXT NOT NULL DEFAULT ''"}, {"delivery", "INTEGER NOT NULL DEFAULT 0"},
+	} {
+		if err := md.addColumnIfMissing("messages", col.name, col.def); err != nil {
+			return err
+		}
+	}
+	_, err = md.db.Exec(`CREATE TABLE IF NOT EXISTS message_reactions (
+  chat_id TEXT NOT NULL,message_id TEXT NOT NULL,sender TEXT NOT NULL,emoji TEXT NOT NULL,
+  timestamp_ms INTEGER NOT NULL,PRIMARY KEY(chat_id,message_id,sender));`)
+	return err
 }
 
 // addColumnIfMissing runs ALTER TABLE ... ADD COLUMN and treats SQLite's
@@ -114,7 +128,9 @@ func (md *MessageDatabase) addColumnIfMissing(table, column, definition string) 
 // collectMessages can scan rows uniformly.
 const messageColumns = `id, chat_id, contact_id, contact_name, contact_short, timestamp, from_me, forwarded, text,
 	COALESCE(media_kind, ''), COALESCE(mime_type, ''), COALESCE(file_name, ''), media_proto,
-	COALESCE(local_path, '')`
+	COALESCE(local_path, ''),reply_id,reply_sender,reply_text,delivery,
+ COALESCE((SELECT GROUP_CONCAT(emoji,' ') FROM message_reactions r
+ WHERE r.chat_id=messages.chat_id AND r.message_id=messages.id AND r.emoji<>'' AND messages.text<>'[message revoked]'),'')`
 
 // escapeLike escapes the SQL LIKE metacharacters (%, _, \) so they are
 // treated as literal characters in a LIKE ? ESCAPE '\' clause.
@@ -163,12 +179,12 @@ func (md *MessageDatabase) AddMessage(msg Message) (StoreResult, error) {
 	res, err := md.db.Exec(`
 	INSERT OR IGNORE INTO messages
 	(id, chat_id, contact_id, contact_name, contact_short, timestamp, from_me, forwarded, text,
-	 media_kind, mime_type, file_name, media_proto)
-	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	 media_kind, mime_type, file_name, media_proto, reply_id, reply_sender, reply_text, delivery)
+	VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 	`,
 		msg.Id, msg.ChatId, msg.ContactId, msg.ContactName,
 		msg.ContactShort, msg.Timestamp, msg.FromMe, msg.Forwarded, msg.Text,
-		msg.MediaKind, msg.MimeType, msg.FileName, msg.MediaProto,
+		msg.MediaKind, msg.MimeType, msg.FileName, msg.MediaProto, msg.ReplyID, msg.ReplySender, msg.ReplyText, msg.Delivery,
 	)
 	if err != nil {
 		return StoreUnchanged, err
@@ -305,7 +321,7 @@ func (md *MessageDatabase) MarkMessageRevoked(chatID, id string) (bool, error) {
 	if md.db == nil {
 		return false, fmt.Errorf("database not initialized")
 	}
-	res, err := md.db.Exec(`UPDATE messages SET text = ?, media_kind = '', mime_type = '', file_name = '', media_proto = NULL, local_path = NULL WHERE id = ? AND chat_id = ?`, RevokedText, id, chatID)
+	res, err := md.db.Exec(`UPDATE messages SET text = ?, media_kind = '', mime_type = '', file_name = '', media_proto = NULL, local_path = NULL,reply_id='',reply_sender='',reply_text='' WHERE id = ? AND chat_id = ?`, RevokedText, id, chatID)
 	if err != nil {
 		return false, fmt.Errorf("failed to mark message revoked: %w", err)
 	}
@@ -518,7 +534,7 @@ func collectMessages(rows *sql.Rows) ([]Message, error) {
 	for rows.Next() {
 		var msg Message
 		var ts int64
-		if err := rows.Scan(&msg.Id, &msg.ChatId, &msg.ContactId, &msg.ContactName, &msg.ContactShort, &ts, &msg.FromMe, &msg.Forwarded, &msg.Text, &msg.MediaKind, &msg.MimeType, &msg.FileName, &msg.MediaProto, &msg.LocalPath); err != nil {
+		if err := rows.Scan(&msg.Id, &msg.ChatId, &msg.ContactId, &msg.ContactName, &msg.ContactShort, &ts, &msg.FromMe, &msg.Forwarded, &msg.Text, &msg.MediaKind, &msg.MimeType, &msg.FileName, &msg.MediaProto, &msg.LocalPath, &msg.ReplyID, &msg.ReplySender, &msg.ReplyText, &msg.Delivery, &msg.Reactions); err != nil {
 			return msgs, fmt.Errorf("failed to scan message row: %w", err)
 		}
 		msg.Timestamp = uint64(ts)

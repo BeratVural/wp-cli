@@ -1,5 +1,18 @@
 # Architecture
 
+Updated: 2026-12-06T17:23:09+00:00
+
+## Daily messaging and native clipboard
+
+The existing slash registry now includes reply/edit/react and a UI clipboard request. Text sends and media uploads use one bounded, ordered network worker, admitted through the existing shutdown lifecycle. Failure restores message text to the composer without discarding newer typing. Account/protocol calls still go through whatsmeow; BuildEdit and BuildReaction construct their native wire messages.
+
+Messages add reply_id/reply_sender/reply_text and a monotonic delivery integer through additive migrations. A separate reaction table stores the latest value per target and reactor, including timestamped removals. Shared message reads include quotation, delivery and reaction display data. Incoming actions are scoped to the original chat; outgoing edits require ownership and exclude revoked messages. Metadata SQLite uses one pooled connection, avoiding concurrent write locks and separate :memory: databases in injected tests.
+
+Receipts update outgoing rows monotonically; a group receipt means at least one recipient delivered/read, not that every group member did. Chat presence and sync activity enter a buffered channel; a single event-triggered timer expires typing after 12 seconds. online_presence controls marking the client available, which is required to receive typing events.
+
+The TUI shows a reply preview above the composer, selected-message copy/edit actions and a compact status on outgoing messages. Slash parsing retains literal path spaces and message newlines. Native wl-copy/wl-paste run without a shell and have time/output bounds. /clipboard stages one file URI or a private PNG cache file for user review; Enter is required before upload. Temporary PNGs are removed after backend/UI draining. Text and media sources reject special files and oversized reads.
+
+
 Updated: 2026-12-06T13:10:12+00:00
 
 ## Current local runtime

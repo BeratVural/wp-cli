@@ -49,7 +49,7 @@ func helpText(km *config.Keymap, prefix string) string {
 		{km.FocusChats, "Go to the chat list (Up/Down, Enter opens)"},
 		{km.SwitchPanels + " / Shift+Tab", "Next / previous panel"},
 		{"Ctrl+K", "Command palette"},
-		{"Ctrl+U", "Attach a file by path"},
+		{"Ctrl+U", "Attach a file by path (/clipboard for a copied image or file)"},
 		{"Ctrl+N", "New chat: recipient ID and text"},
 		{"Ctrl+L", "Redraw terminal"},
 		{"Ctrl+J / Shift+Enter", "Multiline editor: Enter newline, Ctrl+S send, Esc save"},
@@ -66,6 +66,9 @@ func helpText(km *config.Keymap, prefix string) string {
 	}
 	section("With a message selected")
 	for _, l := range [][2]string{
+		{"Ctrl+R", "Reply to selected message"},
+		{"e", "Edit your selected text message"},
+		{"y", "Copy selected message text"},
 		{km.MessageDownload, "Download the attachment"},
 		{km.MessageOpen, "Download and open it"},
 		{km.MessageShow, "Show an image in the terminal"},
@@ -200,6 +203,8 @@ func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
 	case tcell.KeyCtrlK:
 		beginInputCommand(commandPrefix())
 		return nil
+	case tcell.KeyCtrlR:
+		return handleReply(ev)
 	case tcell.KeyCtrlU:
 		beginInputCommand(commandPrefix() + "upload ")
 		return nil
@@ -218,6 +223,10 @@ func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
 			return nil
 		}
 	case tcell.KeyEscape:
+		if _, ok := ctx.ReplyTargets[ctx.CurrentReceiver.Id]; ok {
+			delete(ctx.ReplyTargets, ctx.CurrentReceiver.Id)
+			return nil
+		}
 		if ctx.SearchInput.HasFocus() {
 			ctx.SearchInput.SetText("")
 			ctx.App.SetFocus(ctx.ChatTable)

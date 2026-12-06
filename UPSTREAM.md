@@ -1,5 +1,10 @@
 # Upstream and local development
 
+Updated: 2026-12-06T17:23:09+00:00
+
+Phase 2 daily messaging now extends the retained upstream pipeline with native reply/edit/reaction sends, quoted history, receipt progression, typing/sync activity, selected-message copy and native Wayland clipboard staging. An ordered bounded worker keeps sends/uploads off the manager loop. No protocol implementation or dependency version was replaced. All action/clipboard tests use synthetic data, fake senders or fake helper programs.
+
+
 Updated: 2026-12-06T13:10:12+00:00
 
 The native CLI and session lifecycle changes are implemented. Inspect-only commands are side-effect free. New state uses XDG_DATA_HOME; existing upstream state remains in place. Retry reuses the original client/store, only one reconnect policy runs, network errors preserve credentials, shutdown drains admitted work and closes both stores, and explicit logout uses the upstream protocol API. Local installation scripts and examples/wa.config are included. No dependency version changed, no account was paired and nothing was published.

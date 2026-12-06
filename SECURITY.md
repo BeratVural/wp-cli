@@ -1,5 +1,16 @@
 # Security
 
+Updated: 2026-12-06T17:23:09+00:00
+
+## Message actions and clipboard controls
+
+Reply/edit/react targets must exist in the currently open chat. Edits additionally require an owned, non-revoked text message. Local text/reaction changes occur only after a successful protocol response; send failure preserves message text as a draft. Incoming receipt and reaction updates are scoped to the target chat, and delivery status never regresses. Reactions retain removal timestamps so an older update cannot resurrect them.
+
+Wayland text clipboard operations and attachment staging execute fixed helper programs without a shell. Clipboard output is bounded to 16 MiB for PNG images and smaller limits for text URI metadata, with a three-second helper timeout. File URIs must point to exactly one local regular file. PNG staging uses private cache files; copying a file does not upload or execute it. The staged path is shown and the user presses Enter before sending. Upload reads validate the opened handle and stop at 100 MiB, including when a file grows.
+
+online_presence defaults true to receive typing events and can be disabled. No real clipboard, account or message was read by automated tests: fake helper executables and temporary fixtures were used.
+
+
 Updated: 2026-12-06T13:10:12+00:00
 
 ## Current local controls

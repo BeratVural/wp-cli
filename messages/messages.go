@@ -5,6 +5,8 @@ package messages
 
 type UiMessageHandler interface {
 	NewMessage(Message)
+	SendFailed(chatID, text string)
+	ClipboardAttachment()
 	NewScreen([]Message)
 	// NewScreenWithStatus redraws the message pane like NewScreen and then
 	// prints errs and status in the same draw, so the redraw cannot wipe
@@ -37,6 +39,9 @@ type SessionStatus struct {
 	BatteryPowersave bool
 	Connected        bool
 	LastSeen         string
+	TypingChat       string
+	Typing           bool
+	Syncing          bool
 }
 
 // message struct for battery messages
@@ -78,7 +83,12 @@ type Message struct {
 	MediaProto []byte
 	// LocalPath is where the media was last saved by a download, or "".
 	// It is reused only after the checks in reusableLocalPath.
-	LocalPath string
+	LocalPath   string
+	ReplyID     string
+	ReplySender string
+	ReplyText   string
+	Delivery    int
+	Reactions   string
 }
 
 // internal contact representation to abstract from message lib

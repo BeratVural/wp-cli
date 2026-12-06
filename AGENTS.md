@@ -1,5 +1,16 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T17:23:09+00:00
+
+## Daily messaging implementation
+
+Use actions.go queueNetwork/sendProtocol for ordered text and media work; do not put network waits back on runManager. sendOverride is a synthetic-test seam only. SendFailed restores drafts and must not overwrite text typed while a send was pending. UI reply targets are per chat. /reply, /edit and /react must keep actionTarget's chat and ownership checks.
+
+Message schema changes are additive: quotation fields and delivery level, plus per-reactor timestamped reactions. Every message query uses messageColumns and collectMessages. Metadata SQLite uses one pooled connection. Receipt progression is monotonic and scoped to outgoing rows. Preserve removal timestamps and chat scoping for reactions. Activity updates are queued to the manager; never mutate statusInfo from a protocol callback.
+
+/clipboard stages content for review; only explicit Enter triggers an upload. Do not add automatic clipboard sending, shell evaluation or tests that read the real clipboard. UI staging uses startUIWork/queueUI and removes unadmitted temporary images during shutdown.
+
+
 Updated: 2026-12-06T13:10:12+00:00
 
 ## Local branch contract
@@ -87,7 +98,7 @@ config/       INI config with XDG paths (settings.go)
 qrcode/       ANSI QR rendering (qrcode.go)
 ```
 
-**Data flow:** UI sends `messages.Command` on `CommandChannel`; `SessionManager.runManager()` dispatches through `commandRegistry`. The backend calls back through the `UiMessageHandler` interface (18 methods, implemented by `UiHandler` in `ui_handler.go` and by `MockUiHandler` in `messages/mock_ui_handler.go`).
+**Data flow:** UI sends `messages.Command` on `CommandChannel`; `SessionManager.runManager()` dispatches through `commandRegistry`. The backend calls back through the `UiMessageHandler` interface (implemented by `UiHandler` in `ui_handler.go` and by `MockUiHandler` in `messages/mock_ui_handler.go`).
 
 **Files in `messages/`:**
 
@@ -183,7 +194,7 @@ Message commands (`download`, `open`, `show`, `url`, `revoke`) take a message ID
 1. Reading `sm.client` without the lock.
 2. DB writes while holding `sm.mu`.
 3. Using `storage.Init()` in tests (it opens the real config path).
-4. `UiMessageHandler` has 18 methods; any new mock must implement all of them.
+4. `UiMessageHandler` has UI callbacks; any new mock must implement all of them.
 5. A chat can arrive as `@lid` or `@s.whatsapp.net`. Store under the canonical JID (`canonicalChatJID`), compare people with `sameUser`, never with string equality.
 6. whatsmeow `BuildHistorySyncRequest` dereferences its anchor; never pass nil.
 7. `go test` without `-race` hides data races; CI uses `-race`.

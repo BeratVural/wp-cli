@@ -13,17 +13,10 @@ import (
 // PrivateFile creates an empty private file before a library opens it. Existing
 // symlinks and non-regular files are rejected rather than followed.
 func PrivateFile(path string) error {
-	dir := filepath.Dir(path)
-	if err := os.MkdirAll(dir, 0700); err != nil {
+	if err := PrivateDirectory(filepath.Dir(path)); err != nil {
 		return err
 	}
-	info, err := os.Lstat(dir)
-	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-		return fmt.Errorf("private directory is not a regular directory: %s", dir)
-	}
-	if err := os.Chmod(dir, 0700); err != nil {
-		return err
-	}
+
 	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err == nil {
 		return f.Close()
@@ -37,7 +30,7 @@ func PrivateFile(path string) error {
 	}
 	f = os.NewFile(uintptr(fd), path)
 	defer f.Close()
-	info, err = f.Stat()
+	info, err := f.Stat()
 	if err != nil {
 		return err
 	}
@@ -45,4 +38,17 @@ func PrivateFile(path string) error {
 		return fmt.Errorf("private file is not a regular file: %s", path)
 	}
 	return f.Chmod(0600)
+}
+
+// PrivateDirectory provisions an app-owned private directory and rejects a
+// symlink in its place. It does not create a sentinel file or lock.
+func PrivateDirectory(dir string) error {
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		return err
+	}
+	info, err := os.Lstat(dir)
+	if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+		return fmt.Errorf("private directory is not a regular directory: %s", dir)
+	}
+	return os.Chmod(dir, 0700)
 }

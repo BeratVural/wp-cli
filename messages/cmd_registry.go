@@ -24,9 +24,12 @@ func init() {
 		"help":      cmdHelp,
 		"quit":      cmdQuit,
 		"colorlist": cmdColorList,
-		"more":      cmdMore,
-		"info":      cmdInfo,
-		"read":      cmdRead,
+		"clipboard": func(sm *SessionManager, _ *whatsmeow.Client, _ string, _ []string) {
+			sm.uiHandler.ClipboardAttachment()
+		},
+		"more": cmdMore,
+		"info": cmdInfo,
+		"read": cmdRead,
 
 		// Connection commands (cmd_connection.go)
 		"login":      cmdLogin,
@@ -64,6 +67,9 @@ func init() {
 		"show":     cmdShow,
 		"url":      cmdURL,
 		"revoke":   cmdRevoke,
+		"reply":    cmdReply,
+		"edit":     cmdEdit,
+		"react":    cmdReact,
 
 		// Search commands (cmd_search.go)
 		"search":         cmdSearch,

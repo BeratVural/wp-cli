@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/PalWorks/whatscli/config"
 	"github.com/gen2brain/beeep"
@@ -15,7 +16,9 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/binary/proto"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/store/sqlstore"
+	"go.mau.fi/whatsmeow/types"
 )
 
 // SessionManager deals with the connection and receives commands from the UI
@@ -33,6 +36,7 @@ type SessionManager struct {
 	ChatChannel     chan Chat
 	TextChannel     chan *waProto.Message
 	statusInfo      SessionStatus
+	activityChannel chan activityEvent
 	started         bool
 	reconnecting    bool // guards against duplicate reconnect goroutines
 	loggedOut       bool // set on explicit logout to suppress auto-reconnect
@@ -44,6 +48,9 @@ type SessionManager struct {
 	shutdownErr     error
 	shutdownOnce    sync.Once
 	workers         sync.WaitGroup
+	networkOnce     sync.Once
+	networkJobs     chan func()
+	sendOverride    func(context.Context, types.JID, *waE2E.Message) (whatsmeow.SendResponse, error)
 	connectionInit  sync.Mutex
 	connectionOp    sync.Mutex
 	attemptCtx      context.Context
@@ -102,6 +109,7 @@ func (sm *SessionManager) Init(handler UiMessageHandler) error {
 	sm.uiHandler = handler
 	sm.BatteryChannel = make(chan BatteryMsg, 10)
 	sm.StatusChannel = make(chan StatusMsg, 10)
+	sm.activityChannel = make(chan activityEvent, 10)
 	sm.CommandChannel = make(chan Command, 10)
 	sm.ChatChannel = make(chan Chat, 10)
 	sm.TextChannel = make(chan *waProto.Message, 10)
@@ -141,12 +149,45 @@ func (sm *SessionManager) StartManager() error {
 
 func (sm *SessionManager) runManager() {
 	sm.startConnectionAction(sm.loginUnlocked)
+	var typingTimer *time.Timer
+	var typingExpired <-chan time.Time
+	syncing := 0
+	defer func() {
+		if typingTimer != nil {
+			typingTimer.Stop()
+		}
+	}()
 	for {
 		select {
 		case <-sm.stop:
 			return
 		case command := <-sm.CommandChannel:
 			sm.execCommand(command)
+		case <-typingExpired:
+			sm.statusInfo.Typing = false
+			typingExpired = nil
+			sm.uiHandler.SetStatus(sm.statusInfo)
+		case activity := <-sm.activityChannel:
+			if activity.syncDelta != 0 {
+				syncing += activity.syncDelta
+				if syncing < 0 {
+					syncing = 0
+				}
+				sm.statusInfo.Syncing = syncing > 0
+			} else {
+				sm.statusInfo.TypingChat = activity.chat
+				sm.statusInfo.Typing = activity.typing
+				if typingTimer != nil {
+					typingTimer.Stop()
+				}
+				if activity.typing {
+					typingTimer = time.NewTimer(12 * time.Second)
+					typingExpired = typingTimer.C
+				} else {
+					typingExpired = nil
+				}
+			}
+			sm.uiHandler.SetStatus(sm.statusInfo)
 		case battery := <-sm.BatteryChannel:
 			sm.statusInfo.BatteryLoading = battery.loading
 			sm.statusInfo.BatteryPowersave = battery.powersave

@@ -1,5 +1,25 @@
 # Test report
 
+Updated: 2026-12-06T17:23:09+00:00
+
+**Table TR4: Daily messaging and clipboard evidence**
+
+| Check | Result | Evidence |
+|---|---|---|
+| Test/race/vet/build | PASS | .tools/actions-test.log, .tools/actions-race.log, .tools/actions-vet.log, .tools/actions-build.log |
+| Outgoing reply context and persisted quote | PASS, fake sender only | TestReplyUsesQuotedContextAndPersists |
+| Incoming quotation through storage/history | PASS | TestIncomingReplySurvivesStorageAndHistoryReads |
+| Edit/reaction protocol construction and local updates | PASS, fake sender only | TestEditAndReactionUseProtocolBuilders |
+| Cross-chat and ownership rejection | PASS | TestMessageActionsRejectWrongChatAndForeignEdits |
+| Failed send/edit preserves draft/original | PASS | TestEditFailureKeepsOriginalAndSendRestoresDraft |
+| Monotonic receipts and reaction timestamps/removal | PASS | TestReceiptAndReactionScopesAndOrdering |
+| Bounded attachment reads; FIFO/directory rejection | PASS | TestAttachmentReadIsBoundedAndRejectsSpecialFiles |
+| Wayland text/image/file clipboard flow | PASS with fake helper programs only | clipboard_linux_test.go |
+| Reply keyboard UI, draft merge and literal path/message whitespace | PASS | ui_actions_test.go |
+
+A concurrent action test exposed separate :memory: databases when database/sql opened another connection. A single metadata connection now serializes writes and keeps injected stores consistent. The full race suite passes with the correction. No real protocol send or clipboard operation was performed. GNOME notifications, live receipts/presence, server edits/reactions and performance targets remain unverified.
+
+
 Updated: 2026-12-06T13:10:12+00:00
 
 **Table TR3: CLI and lifecycle evidence**

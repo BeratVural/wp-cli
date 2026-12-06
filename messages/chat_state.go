@@ -3,13 +3,10 @@
 package messages
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
-	waProto "go.mau.fi/whatsmeow/binary/proto"
 	"go.mau.fi/whatsmeow/types"
-	"google.golang.org/protobuf/proto"
 )
 
 // setCurrentReceiver sets the currently selected chat and refreshes the
@@ -184,59 +181,4 @@ func (sm *SessionManager) getMessages(wid string) []Message {
 	}
 	sm.labelSenders(msgs) // saved name, else phone number (display_names.go)
 	return msgs
-}
-
-// sendText sends a text message to a WhatsApp JID.
-func (sm *SessionManager) sendText(wid string, text string) {
-	sm.mu.RLock()
-	client := sm.client
-	sm.mu.RUnlock()
-
-	if client == nil || !client.IsConnected() {
-		sm.uiHandler.PrintError(errors.New("not connected to WhatsApp"))
-		return
-	}
-
-	// Parse JID
-	receiver, err := types.ParseJID(wid)
-	if err != nil {
-		sm.uiHandler.PrintError(fmt.Errorf("invalid JID: %v", err))
-		return
-	}
-
-	// Create message
-	msg := &waProto.Message{
-		Conversation: proto.String(text),
-	}
-
-	// Send message
-	resp, err := client.SendMessage(sm.rootContext(), receiver, msg)
-
-	if err != nil {
-		sm.uiHandler.PrintError(fmt.Errorf("failed to send message: %v", err))
-	} else {
-		// Create a Message struct to save to the database
-		newMsg := Message{
-			Id:           resp.ID,
-			ChatId:       wid,
-			FromMe:       true,
-			Timestamp:    uint64(time.Now().Unix()),
-			Text:         text,
-			ContactId:    client.Store.ID.String(),
-			ContactName:  "Me",
-			ContactShort: "Me",
-		}
-
-		if _, err := sm.db.AddMessage(newMsg); err != nil {
-			sm.uiHandler.PrintError(fmt.Errorf("failed to save sent message: %v", err))
-		}
-
-		sm.mu.RLock()
-		isCurrent := sm.currentReceiver == wid
-		sm.mu.RUnlock()
-
-		if isCurrent {
-			sm.uiHandler.NewMessage(newMsg)
-		}
-	}
 }

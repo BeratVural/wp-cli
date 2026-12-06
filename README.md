@@ -42,9 +42,15 @@ Uninstallation removes an unchanged installed binary and its receipt. It preserv
 
 Running wa or wa login initiates a WhatsApp connection. Pairing requires scanning the QR code yourself. The development agent has not run either against a real account. Status, doctor, config, help and version never open a second WhatsApp connection. A stopped process is detected from the actual flock, not from a stale PID or status file.
 
-Tab/Shift+Tab cycle chats, history and input. Ctrl+F searches the sidebar; Enter opens a chat. Ctrl+K opens the command chooser, Ctrl+U prompts for an attachment path, Ctrl+N starts a new recipient command, Ctrl+L redraws, Ctrl+G shows help and Ctrl+Q quits. Esc returns between panels. Ctrl+O reconnects; Alt+R marks the chat read. Mouse capture defaults off.
+Tab/Shift+Tab cycle chats, history and input. Ctrl+F searches the sidebar; Enter opens a chat. Ctrl+R replies to the selected message (or newest message), Ctrl+K opens the command chooser, Ctrl+U prompts for an attachment path, Ctrl+N starts a new recipient command, Ctrl+L redraws, Ctrl+G shows help and Ctrl+Q quits. Esc returns between panels. Ctrl+O reconnects; Alt+R marks the chat read. With history focused, y copies message text and e prepares an edit of your own text. `/react <message-id> <emoji|remove>` changes your reaction. Mouse capture defaults off.
 
-Ctrl+J opens multiline editing; Shift+Enter also works in terminals that distinguish it. Enter inserts a newline, Ctrl+S submits and Esc saves back to the inline composer. Drafts survive chat switches and searches in memory. Slash commands retain upstream text, group, media, search and history operations; type / or Ctrl+G to inspect their exact syntax. `/reset confirm` exits and deletes local keys/history after stores close; it does not unlink the phone-side device, so prefer logout first.
+Ctrl+J opens multiline editing; Shift+Enter also works in terminals that distinguish it. Enter inserts a newline, Ctrl+S submits and Esc saves back to the inline composer. Drafts survive chat switches and searches in memory; failed sends restore text without discarding newer input. Quoted replies and sent/delivered/read states appear in the compact stream. A group receipt currently means at least one recipient, rather than every member. `/reply <message-id> <text>` and `/edit <message-id> <text>` expose the same actions as the keyboard shortcuts. Slash commands retain upstream text, group, media, search and history operations; type / or Ctrl+G to inspect their exact syntax. `/reset confirm` exits and deletes local keys/history after stores close; it does not unlink the phone-side device, so prefer logout first.
+
+## Clipboard and media
+
+Native Wayland text copy/paste uses wl-copy/wl-paste. `/clipboard` stages a PNG image or one file copied from a file manager, including GNOME’s copied-file format. Review the generated path and press Enter before sending; nothing is uploaded merely by copying content. Staged PNG files are private and removed at shutdown. File URIs accept only local regular files. Clipboard images are capped at 16 MiB; normal attachment reads are capped at 100 MiB. Paths are literal and preserve spaces, without shell evaluation. Use `o` on selected media to download and open it with the system application, including voice-message playback.
+
+Typing/sync activity appears in the status bar. `online_presence = true` marks the linked client available so WhatsApp supplies typing events; disable it if you do not want that presence signal. Live server behavior has not yet been tested.
 
 ## Storage and privacy
 
@@ -56,6 +62,6 @@ Protocol logs are disabled, including with the legacy --debug flag. Notification
 
 Synthetic tests cover resizing, keyboard navigation, Turkish/Unicode text, drafts, terminal sanitization, local session persistence, network failure without key deletion, concurrent initialization, cancellation, reset and shutdown. Test, race, vet and build checks pass. Installer checks use temporary prefixes only. [TEST-REPORT.md](TEST-REPORT.md) records the evidence and limitations.
 
-Phase 2 still includes outgoing reply/edit/reactions, message-copy UX, receipt/typing presentation, native clipboard attachments, notification verification, performance measurements, encryption assessment and final acceptance. A background mode is under evaluation; it will not introduce duplicate account ownership. No performance target or live-account result is claimed.
+The remaining Phase 2 work is notification verification, the final display/draft hardening review, performance measurements, encryption assessment and final acceptance. A background mode is under evaluation; it will not introduce duplicate account ownership. No performance target or live-account result is claimed.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [UPSTREAM.md](UPSTREAM.md) and [ROADMAP.md](ROADMAP.md). Next action: complete the remaining Phase 2 requirements and the final acceptance audit.
+See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [UPSTREAM.md](UPSTREAM.md) and [ROADMAP.md](ROADMAP.md). Next action: complete the hardening/measurement group and the final acceptance audit.

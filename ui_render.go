@@ -45,6 +45,22 @@ func getTextMessageString(msg *messages.Message) string {
 	colorContact := config.Config.Colors.ChatContact
 	out := ""
 	text := tview.Escape(messages.SafeText(msg.Text))
+	if msg.ReplyID != "" {
+		text = "[::d]> " + tview.Escape(messages.SafeLabel(msg.ReplyText)) + "[::-]\n    " + text
+	}
+	if msg.Reactions != "" {
+		text += " [::d]" + tview.Escape(messages.SafeLabel(msg.Reactions)) + "[::-]"
+	}
+	if msg.FromMe {
+		switch msg.Delivery {
+		case 1:
+			text += " [::d](sent)[::-]"
+		case 2:
+			text += " [::d](delivered)[::-]"
+		case 3:
+			text += " [::d](read)[::-]"
+		}
+	}
 	if msg.Forwarded {
 		text = "[" + config.Config.Colors.ForwardedText + "]" + text + "[-]"
 	}

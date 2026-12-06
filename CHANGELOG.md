@@ -6,6 +6,18 @@ _Last updated: 2026-10-31T18:03:42+00:00 (released v1.6.6)_
 
 ## [Unreleased]
 
+Updated: 2026-12-06T17:23:09+00:00
+
+### Daily messaging and clipboard
+
+- Added native reply/edit/reaction commands and selected-message reply/edit/copy keys.
+- Added quote previews/history, monotonic delivery/read states and per-reactor timestamped reactions.
+- Added event-driven typing/sync presentation with configurable online presence.
+- Added a bounded ordered worker for sends/uploads and failed-send draft restoration.
+- Added native Wayland text clipboard operations and reviewed PNG/file-URI attachment staging.
+- Bounded clipboard and attachment reads, rejected special files, retained literal spaces/newlines and cleaned temporary images after shutdown.
+- Added synthetic protocol, failure, authorization, storage, clipboard and keyboard tests.
+
 Updated: 2026-12-06T13:10:12+00:00
 
 ### Native CLI and lifecycle

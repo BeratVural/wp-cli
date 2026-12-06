@@ -63,13 +63,24 @@ func (w *workspaceLayout) Draw(screen tcell.Screen) {
 	}
 	ctx.ChatHeader.SetText("[::b]" + tview.Escape(title) + "[::-]")
 	ctx.ComposePane.Clear()
+	composerHeight := 1
+	if target, ok := ctx.ReplyTargets[ctx.CurrentReceiver.Id]; ok {
+		preview := messages.SafeLabel(target.Text)
+		if r := []rune(preview); len(r) > 100 {
+			preview = string(r[:100]) + "…"
+		}
+		ctx.ReplyPreview.SetText("[::d]Reply: " + tview.Escape(preview) + " (Esc cancels)[::-]")
+		ctx.ComposePane.AddItem(ctx.ReplyPreview, 1, 0, false)
+		composerHeight++
+	}
 	if ctx.MultilineActive {
 		ctx.ComposePane.AddItem(ctx.Multiline, 0, 1, true)
-		w.right.ResizeItem(ctx.ComposePane, 5, 0)
+		composerHeight += 4
 	} else {
 		ctx.ComposePane.AddItem(ctx.TextInput, 0, 1, true)
-		w.right.ResizeItem(ctx.ComposePane, 1, 0)
 	}
+	w.right.ResizeItem(ctx.ComposePane, composerHeight, 0)
+
 	hints := "Tab panels  Ctrl+F chats  Ctrl+K commands  Ctrl+G help  Ctrl+Q quit"
 	if w.narrow {
 		hints = "Esc chats  Ctrl+G help"
@@ -85,6 +96,12 @@ func (w *workspaceLayout) Draw(screen tcell.Screen) {
 		if w.narrow {
 			hints = "Enter open  Ctrl+F find  Tab messages"
 		}
+	}
+	if ctx.Typing && ctx.TypingChat == ctx.CurrentReceiver.Id {
+		hints = "typing…  " + hints
+	}
+	if ctx.Syncing {
+		hints = "syncing…  " + hints
 	}
 	if ctx.LastSeen != "" {
 		hints = tview.Escape(messages.SafeLabel(ctx.LastSeen)) + "  " + hints
@@ -121,7 +138,8 @@ func setupUI() {
 	ctx.TextInput.SetAutocompleteStyles(tcell.ColorDefault, tcell.StyleDefault, tcell.StyleDefault.Reverse(true))
 	ctx.Multiline = tview.NewTextArea().SetWrap(true).SetWordWrap(true)
 	ctx.Multiline.SetTextStyle(tcell.StyleDefault)
-	ctx.ComposePane = tview.NewFlex()
+	ctx.ComposePane = tview.NewFlex().SetDirection(tview.FlexRow)
+	ctx.ReplyPreview = tview.NewTextView().SetDynamicColors(true).SetWrap(false)
 	setupCommandCompletion(ctx.TextInput)
 	SetupLeftPane()
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
@@ -130,7 +148,7 @@ func setupUI() {
 	ctx.Workspace = &workspaceLayout{Flex: tview.NewFlex().SetDirection(tview.FlexRow), content: content, right: right, separator: tview.NewBox()}
 	ctx.Workspace.AddItem(content, 0, 1, false).AddItem(ctx.TopBar, 1, 0, false)
 	pages = tview.NewPages().AddPage("main", ctx.Workspace, true, true)
-	ctx.App.SetRoot(pages, true).EnableMouse(false)
+	ctx.App.SetRoot(pages, true).EnableMouse(false).EnablePaste(true)
 	ctx.App.SetFocus(ctx.TextInput)
 	ctx.MouseState = false
 	PrintHelp()

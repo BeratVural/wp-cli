@@ -46,7 +46,10 @@ func runTUI() (result error) {
 	if err := ctx.SessionManager.Init(ctx.UiHandler); err != nil {
 		return err
 	}
-	defer func() { result = errors.Join(result, ctx.SessionManager.Shutdown()) }()
+	defer func() {
+		result = errors.Join(result, ctx.SessionManager.Shutdown())
+		cleanupClipboardFiles(ctx.ClipboardFiles)
+	}()
 	setupUI()
 	defer func() { ctx.uiCancel(); ctx.uiMu.Lock(); ctx.uiClosing = true; ctx.uiMu.Unlock() }()
 	// Do not start WhatsApp if terminal initialization fails.

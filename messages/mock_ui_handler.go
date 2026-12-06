@@ -5,14 +5,15 @@ package messages
 // MockUiHandler implements UiMessageHandler for testing.
 // It captures all calls so tests can assert on them.
 type MockUiHandler struct {
-	Texts     []string
-	Errors    []error
-	Files     []string
-	QRCodes   []string
-	Statuses  []SessionStatus
-	ChatLists [][]*Conversation
-	ChatSets  [][]Chat
-	Screens   [][]Message
+	FailedSends []struct{ Chat, Text string }
+	Texts       []string
+	Errors      []error
+	Files       []string
+	QRCodes     []string
+	Statuses    []SessionStatus
+	ChatLists   [][]*Conversation
+	ChatSets    [][]Chat
+	Screens     [][]Message
 	// ScreenTexts holds the status printed with each NewScreenWithStatus.
 	ScreenTexts []string
 	Messages    []Message
@@ -65,3 +66,9 @@ func (m *MockUiHandler) NewScreenWithStatus(msgs []Message, status string, errs 
 		}
 	}
 }
+
+func (m *MockUiHandler) SendFailed(chat, text string) {
+	m.FailedSends = append(m.FailedSends, struct{ Chat, Text string }{chat, text})
+}
+
+func (m *MockUiHandler) ClipboardAttachment() { m.CmdsCalled++ }

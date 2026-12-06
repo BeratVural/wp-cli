@@ -16,6 +16,8 @@ import (
 
 // loadRecentChats fetches recent chats from WhatsApp and adds them to the database
 func (sm *SessionManager) loadRecentChats() {
+	sm.publishActivity(activityEvent{syncDelta: 1})
+	defer sm.publishActivity(activityEvent{syncDelta: -1})
 	sm.uiHandler.PrintText("Loading chats...")
 
 	// Capture client pointer safely
@@ -146,6 +148,8 @@ func (sm *SessionManager) importContacts(contacts map[types.JID]types.ContactInf
 // metadata (timestamps, unread counts, pinned status) and store historical
 // messages in SQLite. This enables correct chat ordering on first login.
 func (sm *SessionManager) processHistorySync(data *waHistorySync.HistorySync) {
+	sm.publishActivity(activityEvent{syncDelta: 1})
+	defer sm.publishActivity(activityEvent{syncDelta: -1})
 	client := sm.getClient()
 	if client == nil || !client.IsConnected() {
 		sm.uiHandler.PrintError(errors.New("not connected — cannot process history sync"))
@@ -248,6 +252,7 @@ func (sm *SessionManager) storeHistorySync(data *waHistorySync.HistorySync, pars
 				ContactName:  senderName,
 				ContactShort: senderName,
 			}
+			attachReply(&msg, evt.Message)
 			if err := attachMediaInfo(&msg, evt.Message); err != nil {
 				mediaErrors++
 			}

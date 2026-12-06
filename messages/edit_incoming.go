@@ -36,6 +36,7 @@ func (sm *SessionManager) handleIncomingEdit(src types.MessageSource, targetID s
 		return
 	}
 	if updated {
+		sm.refreshPreviewAfterDelete(target)
 		if chat := sm.refreshTarget(target.ChatId); chat != "" {
 			sm.uiHandler.NewScreen(sm.getMessages(chat))
 		}

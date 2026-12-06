@@ -3,7 +3,10 @@
 package messages
 
 import (
+	"errors"
 	"fmt"
+	"golang.org/x/sys/unix"
+	"io"
 	"mime"
 	"net/http"
 	"os"
@@ -17,12 +20,28 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-func cmdMedia(sm *SessionManager, client *whatsmeow.Client, cmdName string, params []string) {
+func cmdMedia(sm *SessionManager, client *whatsmeow.Client, name string, params []string) {
+	if len(params) == 0 {
+		sm.printCommandUsage(name, "<path>")
+		return
+	}
+	sm.mu.RLock()
+	chat := sm.currentReceiver
+	sm.mu.RUnlock()
+	if _, err := validateChat(chat); err != nil {
+		sm.uiHandler.PrintError(err)
+		return
+	}
+	if client == nil {
+		sm.uiHandler.PrintError(errors.New("not connected"))
+		return
+	}
+	sm.queueNetwork(func() { sendMediaTo(sm, sm.getClient(), name, params, chat) })
+}
+
+func sendMediaTo(sm *SessionManager, client *whatsmeow.Client, cmdName string, params []string, receiver string) {
 	if checkParam(params, 1) {
 		filePath := strings.Join(params, " ")
-		sm.mu.RLock()
-		receiver := sm.currentReceiver
-		sm.mu.RUnlock()
 
 		jid, err := types.ParseJID(receiver)
 		if err != nil {
@@ -33,19 +52,9 @@ func cmdMedia(sm *SessionManager, client *whatsmeow.Client, cmdName string, para
 		if client != nil {
 			// S-3: Check file size before reading to prevent OOM
 			const maxMediaSize = 100 * 1024 * 1024 // 100 MB
-			fi, err := os.Stat(filePath)
+			data, err := readAttachment(filePath, maxMediaSize)
 			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to stat file: %v", err))
-				return
-			}
-			if fi.Size() > maxMediaSize {
-				sm.uiHandler.PrintError(fmt.Errorf("file too large: %d MB (max 100 MB)", fi.Size()/(1024*1024)))
-				return
-			}
-
-			data, err := os.ReadFile(filePath)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to read file: %v", err))
+				sm.uiHandler.PrintError(err)
 				return
 			}
 
@@ -166,6 +175,7 @@ func (sm *SessionManager) storeSentMedia(client *whatsmeow.Client, chatID string
 		Id:           id,
 		ChatId:       chatID,
 		FromMe:       true,
+		Delivery:     1,
 		Timestamp:    uint64(ts.Unix()),
 		Text:         text,
 		ContactId:    contactID,
@@ -179,10 +189,37 @@ func (sm *SessionManager) storeSentMedia(client *whatsmeow.Client, chatID string
 		sm.uiHandler.PrintError(fmt.Errorf("failed to save sent media: %w", err))
 		return
 	}
+	sm.updateSentConversation(newMsg)
 	sm.mu.RLock()
 	isCurrent := sm.currentReceiver == chatID
 	sm.mu.RUnlock()
 	if isCurrent {
 		sm.uiHandler.NewMessage(newMsg)
 	}
+}
+
+// readAttachment validates the opened handle, not an earlier path lookup, and
+// bounds allocation even when a file grows while it is being read.
+func readAttachment(path string, limit int64) ([]byte, error) {
+	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NONBLOCK|unix.O_CLOEXEC, 0)
+	if err != nil {
+		return nil, errors.New("attachment could not be opened")
+	}
+	file := os.NewFile(uintptr(fd), path)
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
+		return nil, errors.New("attachment must be a regular file")
+	}
+	if info.Size() > limit {
+		return nil, errors.New("attachment exceeds the size limit")
+	}
+	data, err := io.ReadAll(io.LimitReader(file, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, errors.New("attachment grew beyond the size limit")
+	}
+	return data, nil
 }

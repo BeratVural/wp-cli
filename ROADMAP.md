@@ -1,5 +1,14 @@
 # Roadmap & Backlog: WhatsCLI
 
+Updated: 2026-12-06T17:23:09+00:00
+
+## Phase 2 implementation status
+
+Reply/edit/reactions, selected-message copy, delivered/read rendering, typing/sync presentation, bounded ordered sends/uploads, failed-send draft restoration and native Wayland clipboard text/image/file staging are implemented with synthetic tests. Install/uninstall and configuration examples are already complete.
+
+Remaining work is the final hardening/measurement group: display-boundary audit, notification verification, draft lifetime review, encryption and unofficial-client policy assessment, background-mode decision, performance measurement and the final acceptance report. Real-account results must remain separate and require owner approval.
+
+
 Updated: 2026-12-06T13:10:12+00:00
 
 ## Local two-phase status

@@ -4,8 +4,10 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"time"
+	"unicode"
 
 	"codeberg.org/tslocum/cbind"
 	"github.com/PalWorks/whatscli/config"
@@ -94,12 +96,21 @@ func handleCopyUser(ev *tcell.EventKey) *tcell.EventKey {
 }
 
 func handlePasteUser(ev *tcell.EventKey) *tcell.EventKey {
-	text, err := safeReadClipboard()
-	if err != nil {
-		PrintError(err)
-		return nil
-	}
-	ctx.TextInput.SetText(ctx.TextInput.GetText() + " " + text)
+	chat := ctx.CurrentReceiver.Id
+	startUIWork(func() {
+		text, err := safeReadClipboard()
+		queueUI(func() {
+			if err != nil {
+				PrintError(err)
+				return
+			}
+			if ctx.CurrentReceiver.Id != chat {
+				PrintText("Chat changed; paste again in the intended chat.")
+				return
+			}
+			ctx.TextInput.SetText(ctx.TextInput.GetText() + text)
+		})
+	})
 	return nil
 }
 
@@ -112,7 +123,13 @@ func safeReadClipboard() (text string, err error) {
 			err = fmt.Errorf("clipboard paste is unavailable: %v", rec)
 		}
 	}()
-	text, err = clipboard.ReadAll()
+	if os.Getenv("WAYLAND_DISPLAY") != "" {
+		var data []byte
+		data, err = clipboardRead("text", clipboardLimit)
+		text = string(data)
+	} else {
+		text, err = clipboard.ReadAll()
+	}
 	if err != nil {
 		return "", fmt.Errorf("failed to paste: %w", err)
 	}
@@ -126,7 +143,12 @@ func safeWriteClipboard(text string) (err error) {
 			err = fmt.Errorf("clipboard copy is unavailable: %v", rec)
 		}
 	}()
-	if err = clipboard.WriteAll(text); err != nil {
+	if os.Getenv("WAYLAND_DISPLAY") != "" {
+		err = clipboardWrite(text)
+	} else {
+		err = clipboard.WriteAll(text)
+	}
+	if err != nil {
 		return fmt.Errorf("failed to copy: %w", err)
 	}
 	return nil
@@ -376,6 +398,9 @@ func LoadShortcuts() {
 	if err := keysMessages.Set(config.Config.Keymap.MessageRevoke, handleMessageCommand("revoke")); err != nil {
 		PrintErrorMsg("message_revoke:", err)
 	}
+	keysMessages.SetRune(tcell.ModNone, 'y', handleCopyMessage)
+	keysMessages.SetRune(tcell.ModNone, 'e', handleEditMessage)
+	keysMessages.SetKey(tcell.ModNone, tcell.KeyCtrlR, handleReply)
 	keysMessages.SetKey(tcell.ModNone, tcell.KeyEscape, handleExitMessages)
 	keysMessages.SetKey(tcell.ModNone, tcell.KeyUp, handleMessagesMove(-1))
 	keysMessages.SetKey(tcell.ModNone, tcell.KeyDown, handleMessagesMove(1))
@@ -426,7 +451,12 @@ func EnterCommand(key tcell.Key) {
 		if len(input) == 0 {
 			return
 		}
-		name, params := input[0], input[1:]
+		parsed := parseTypedCommand(text)
+		name, params := parsed.Name, parsed.Params
+		if name == "clipboard" {
+			handleClipboardAttachment()
+			return
+		}
 		if name == "select" && len(params) > 0 {
 			target := strings.Join(params, " ")
 			if openChatByName(target) {
@@ -452,10 +482,15 @@ func sendComposerText(text string) bool {
 		PrintText("Open a chat before sending; your draft is preserved.")
 		return false
 	}
-	if !enqueueCommand(messages.Command{Name: "send", Params: []string{ctx.CurrentReceiver.Id, text}}) {
+	command := messages.Command{Name: "send", Params: []string{ctx.CurrentReceiver.Id, text}}
+	if target, ok := ctx.ReplyTargets[ctx.CurrentReceiver.Id]; ok {
+		command = messages.Command{Name: "reply", Params: []string{target.Id, text}}
+	}
+	if !enqueueCommand(command) {
 		return false
 	}
 	delete(ctx.Drafts, ctx.CurrentReceiver.Id)
+	delete(ctx.ReplyTargets, ctx.CurrentReceiver.Id)
 	ctx.TextInput.SetText("")
 	return true
 }
@@ -518,4 +553,30 @@ func ResetMsgSelection() {
 		ctx.TextView.Highlight("")
 	}
 	ctx.TextView.ScrollToEnd()
+}
+
+// parseTypedCommand keeps message whitespace and literal file paths intact.
+func parseTypedCommand(text string) messages.Command {
+	raw := strings.TrimPrefix(text, commandPrefix())
+	fields := strings.Fields(raw)
+	if len(fields) == 0 {
+		return messages.Command{}
+	}
+	name := fields[0]
+	tail := ""
+	if at := strings.IndexFunc(raw, unicode.IsSpace); at >= 0 {
+		tail = strings.TrimLeftFunc(raw[at:], unicode.IsSpace)
+	}
+	switch name {
+	case "upload", "sendimage", "sendvideo", "sendaudio":
+		if tail == "" {
+			return messages.Command{Name: name}
+		}
+		return messages.Command{Name: name, Params: []string{tail}}
+	case "send", "reply", "edit":
+		if at := strings.IndexFunc(tail, unicode.IsSpace); at >= 0 {
+			return messages.Command{Name: name, Params: []string{tail[:at], tail[at+1:]}}
+		}
+	}
+	return messages.Command{Name: name, Params: fields[1:]}
 }

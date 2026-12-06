@@ -14,13 +14,14 @@ import (
 // package-level variables. This makes dependencies explicit and the codebase
 // easier to test and maintain.
 type AppContext struct {
-	Quitting  bool
-	uiMu      sync.Mutex
-	uiWork    sync.WaitGroup
-	uiClosing bool
-	quitOnce  sync.Once
-	uiCtx     context.Context
-	uiCancel  context.CancelFunc
+	Quitting       bool
+	ClipboardFiles []string
+	uiMu           sync.Mutex
+	uiWork         sync.WaitGroup
+	uiClosing      bool
+	quitOnce       sync.Once
+	uiCtx          context.Context
+	uiCancel       context.CancelFunc
 	// UI Widgets
 	App             *tview.Application
 	TextView        *tview.TextView
@@ -33,6 +34,11 @@ type AppContext struct {
 	Workspace       *workspaceLayout
 	Multiline       *tview.TextArea
 	ComposePane     *tview.Flex
+	ReplyPreview    *tview.TextView
+	ReplyTargets    map[string]messages.Message
+	TypingChat      string
+	Typing          bool
+	Syncing         bool
 	MultilineActive bool
 	LeftPane        *tview.Flex
 	ChatTable       *tview.Table

@@ -29,6 +29,7 @@ type General struct {
 	PreviewPath         string
 	CmdPrefix           string
 	ShowCommand         string
+	OnlinePresence      bool
 	EnableNotifications bool
 	NotificationPreview bool
 	UseTerminalBell     bool
@@ -87,6 +88,7 @@ func defaultConfig() IniFile {
 			PreviewPath:         GetHomeDir() + "Downloads",
 			CmdPrefix:           "/",
 			ShowCommand:         "jp2a --color",
+			OnlinePresence:      true,
 			EnableNotifications: false,
 			NotificationPreview: false,
 			UseTerminalBell:     false,

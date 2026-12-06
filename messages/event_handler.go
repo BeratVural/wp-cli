@@ -9,6 +9,7 @@ package messages
 import (
 	"container/heap"
 	"fmt"
+	"github.com/PalWorks/whatscli/config"
 	"time"
 
 	"go.mau.fi/whatsmeow/proto/waE2E"
@@ -22,6 +23,10 @@ type eventHandler struct {
 
 func (eh *eventHandler) Handle(evt interface{}) {
 	switch v := evt.(type) {
+	case *events.Receipt:
+		eh.sm.handleReceipt(v)
+	case *events.ChatPresence:
+		eh.sm.publishActivity(activityEvent{chat: eh.sm.canonicalChatJID(v.Chat).String(), typing: v.State == types.ChatPresenceComposing})
 	case *events.Message:
 		eh.handleMessage(v)
 	case *events.Connected:
@@ -31,6 +36,13 @@ func (eh *eventHandler) Handle(evt interface{}) {
 		eh.sm.mu.Unlock()
 		eh.sm.publishStatus(true, nil)
 		eh.sm.goTask(eh.sm.loadRecentChats)
+		if config.Config.General.OnlinePresence {
+			eh.sm.goTask(func() {
+				if client := eh.sm.getClient(); client != nil {
+					_ = client.SendPresence(eh.sm.rootContext(), types.PresenceAvailable)
+				}
+			})
+		}
 	case *events.Disconnected:
 		eh.sm.publishStatus(false, nil)
 		// Attempt auto-reconnect unless logged out or already reconnecting
@@ -203,6 +215,7 @@ func (eh *eventHandler) processIncomingMessage(evt *events.Message, text, previe
 		ContactName:  eh.getContactName(evt.Info.Sender),
 		ContactShort: eh.getContactShort(evt.Info.Sender),
 	}
+	attachReply(&msg, evt.Message)
 	if err := attachMediaInfo(&msg, evt.Message); err != nil {
 		// Keep the text message; only the download metadata is lost.
 		eh.sm.uiHandler.PrintError(fmt.Errorf("message %s: %w", msg.Id, err))
@@ -299,6 +312,10 @@ func (eh *eventHandler) processIncomingMessage(evt *events.Message, text, previe
 
 // Handle incoming messages — dispatches to extractMessageContent then processIncomingMessage.
 func (eh *eventHandler) handleMessage(evt *events.Message) {
+	if reaction := evt.Message.GetReactionMessage(); reaction != nil {
+		eh.sm.handleReaction(evt.Info.MessageSource, reaction)
+		return
+	}
 	// Delete-for-everyone from a contact or from one of our other devices.
 	if pm := evt.Message.GetProtocolMessage(); pm != nil &&
 		pm.GetType() == waE2E.ProtocolMessage_REVOKE && pm.GetKey().GetID() != "" {
