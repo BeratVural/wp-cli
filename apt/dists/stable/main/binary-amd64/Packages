@@ -1,0 +1,17 @@
+Package: wp-cli
+Version: 0.1.1-1
+Architecture: amd64
+Maintainer: WP CLI team
+Installed-Size: 27719
+Recommends: wl-clipboard, xdg-utils
+Filename: pool/main/w/wp-cli/wp-cli_0.1.1-1_amd64.deb
+Size: 16808874
+MD5sum: d4f0c4749b2b174e2e97cfc696ce55e5
+SHA1: 7572ce5515b1609d1c0840c57af698fad31207e4
+SHA256: d544850112c6c2919ab8d437fcbc185b943cabf84c377e5f486c86bc1304953c
+Section: net
+Priority: optional
+Homepage: https://github.com/PalWorks/whatscli
+Description: Native keyboard-driven WhatsApp terminal client with a Vural opening.
+ Personal device linking; no shared team account or bundled session data.
+

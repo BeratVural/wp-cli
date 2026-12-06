@@ -1,0 +1,7 @@
+Package: wp-cli
+Pin: release o=WP CLI
+Pin-Priority: 600
+
+Package: *
+Pin: release o=WP CLI
+Pin-Priority: -1

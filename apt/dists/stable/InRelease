@@ -1,0 +1,40 @@
+-----BEGIN PGP SIGNED MESSAGE-----
+Hash: SHA256
+
+Architectures: amd64
+Codename: stable
+Components: main
+Date: Sun, 06 Dec 2026 20:31:44 +0000
+Label: WP CLI
+Origin: WP CLI
+Suite: stable
+MD5Sum:
+ 412734bd6b30fe52fee898a6e3256efa              136 Release
+ 0d5a60cbb384a724806ae0c0aee57a9f              602 main/binary-amd64/Packages
+ 2032ea0a0295ed41d2d29baeb10f98bd              448 main/binary-amd64/Packages.gz
+SHA1:
+ c1fb7f0230397a2bdeb038e535a787ed978adf2f              136 Release
+ fc18b1333678b91cdd897badbef60ccc96da9f60              602 main/binary-amd64/Packages
+ 030f2d38f743c91761e8516db7ad5ede5074181e              448 main/binary-amd64/Packages.gz
+SHA256:
+ fcc51f4627e54502b9063bb00aecdfb6237c6e01bf774330c0dfaf151fd271e6              136 Release
+ 0e5eb6c5b8e8b817c19c482a1436a0eb6fd7d96afaaa1840b05a77406482f847              602 main/binary-amd64/Packages
+ 985960cb400febd74a80ee3334cc0d5d56f18191904bc6c0834981cdda5c12b9              448 main/binary-amd64/Packages.gz
+SHA512:
+ c571e9ce6c662e2b0853eac51b175f0a3935ed6d48e901c4b3c704720c30ff93331ca4d97b268d7ad26681bc2469bbd0e1a066b24a8aa99aa5f462e2758cd042              136 Release
+ 35f1e5d83d319718b7484d75b03e3f2d76a95019cad9166b8bae1ffed4753846cd024ab7a8dba381049dda499ed9c37981a0baa8d963c39d6a4448ae2bba7617              602 main/binary-amd64/Packages
+ e0bf28c5961bf6d664e7d97fedee52d7f00db8de163e486408363ed34d79a7f3f86348267cc76ea0bb017da7023660c6e49626dab1ee2fe64f32055adf4f21fe              448 main/binary-amd64/Packages.gz
+-----BEGIN PGP SIGNATURE-----
+
+iQGzBAEBCAAdFiEEMT1cUec1dk8q4EAgqxE3dZ6/3McFAmsVxjAACgkQqxE3dZ6/
+3McOswv/Sjob5si5F9zNM86okEOWrY396d1D7MxbKBpI1TAzvZPFZ7Bm5KL1Ro+E
+/mPDw+iUyQYw5+5UNvX1uN9d4+YWSqSzganwwZvR57osAVSFwNbzBVvwvD8shyj/
+9hN8sV8BvzCtd86/WLdS92TryHOqAk41d/rtIuvDstCCxsAmeeFWwJLSGZetmWHX
+oIri6wghcebu6VyXn1CXAvv+Bm2Waj11r7x3wKkMun5UuqnAPEgwsT9xOCvb1qur
+zdQruuuZl6y+tCtK9tjjMpeVKQsJqK4wGwvHRA9pkxrNsFEfVDAipqYDhtZjoMBs
+1iP/QrmKBjXfHSrTo/KNy8OY5LKt37lbDdr8TmY2r9HCeUfAg+t3LK+alkplfNpg
+UNFg7SZYsvKCaPvRlXTu0KgxwtvFWfBvhyIVNM3SNQg7fcgVn22Ndk7PvDYvtohP
+t6utdIXQ4lxmwzo2qjrQwZr/CogB//JQ/lr7UniIR7IAor3wP6FzcfDIgvCuGSFP
+HOV35vyz
+=kz3t
+-----END PGP SIGNATURE-----
