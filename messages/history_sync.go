@@ -78,8 +78,8 @@ func (sm *SessionManager) importContacts(contacts map[types.JID]types.ContactInf
 
 		isGroup := jid.Server == types.GroupServer
 		isLID := jid.Server == types.HiddenUserServer
-		if isLID && contact.FullName == "" && contact.PushName == "" {
-			// A bare LID number is no name and must not replace a real one.
+		if !isGroup && contact.FullName == "" && contact.FirstName == "" && contact.PushName == "" && contact.BusinessName == "" {
+			// An unnamed contact must not replace an existing real name.
 			continue
 		}
 
@@ -98,10 +98,22 @@ func (sm *SessionManager) importContacts(contacts map[types.JID]types.ContactInf
 		} else {
 			name = contact.FullName
 			if name == "" {
+				name = contact.FirstName
+			}
+			if name == "" {
 				name = contact.PushName
 			}
 			if name == "" {
-				name = jid.User
+				name = contact.BusinessName
+			}
+			// A mapped LID's profile name must not overwrite the saved
+			// address-book name of its phone-number contact.
+			if chatJID != jid {
+				if names := sm.contactNameSource(); names != nil {
+					if saved, _ := names(chatJID); saved != "" {
+						name = saved
+					}
+				}
 			}
 		}
 
@@ -164,6 +176,31 @@ type webMessageParser func(chatJID types.JID, webMsg *waWeb.WebMessageInfo) (*ev
 
 // storeHistorySync stores the conversations and messages of a history sync.
 func (sm *SessionManager) storeHistorySync(data *waHistorySync.HistorySync, parseWebMessage webMessageParser) {
+	defer func() {
+		sm.refreshContactNames()
+		// whatsmeow persists historical push names asynchronously. Use the
+		// event payload too, so a name-only sync cannot race that write.
+		contacts := make(map[types.JID]types.ContactInfo)
+		names := sm.contactNameSource()
+		for _, entry := range data.GetPushnames() {
+			jid, err := types.ParseJID(entry.GetID())
+			if err != nil || jid.User == "" || entry.GetPushname() == "" || entry.GetPushname() == "-" || jid.Server == types.GroupServer {
+				continue
+			}
+			var saved string
+			if names != nil {
+				saved, _ = names(jid)
+			}
+			contacts[jid] = types.ContactInfo{Found: true, FullName: saved, PushName: entry.GetPushname()}
+		}
+		if len(contacts) > 0 {
+			sm.importContacts(contacts, nil)
+			sm.mu.RLock()
+			snapshot := sm.snapshotPQ()
+			sm.mu.RUnlock()
+			sm.uiHandler.UpdateChatList(snapshot)
+		}
+	}()
 	conversations := data.GetConversations()
 	if len(conversations) == 0 {
 		sm.uiHandler.PrintText(fmt.Sprintf("History sync (%s): no conversations", data.GetSyncType()))
@@ -212,6 +249,12 @@ func (sm *SessionManager) storeHistorySync(data *waHistorySync.HistorySync, pars
 		name := conv.GetName()
 		if name == "" {
 			name = conv.GetDisplayName()
+		}
+		if storeJID.Server != types.GroupServer {
+			resolved := sm.getChatName(storeJID)
+			if resolved != storeJID.User {
+				name = resolved
+			}
 		}
 
 		// --- Process individual messages ---

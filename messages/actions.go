@@ -151,10 +151,14 @@ func (sm *SessionManager) sendTextReply(wid, text string, target *Message) {
 }
 
 func (sm *SessionManager) updateSentConversation(msg Message) {
+	name := msg.ChatId
+	if jid, err := types.ParseJID(msg.ChatId); err == nil && jid.Server != types.GroupServer {
+		name = sm.getChatName(jid)
+	}
 	sm.mu.Lock()
 	conv := sm.convByJID[msg.ChatId]
 	if conv == nil {
-		conv = &Conversation{JID: msg.ChatId, Name: msg.ChatId}
+		conv = &Conversation{JID: msg.ChatId, Name: name}
 		sm.convByJID[msg.ChatId] = conv
 		heap.Push(&sm.priorityQueue, conv)
 	}

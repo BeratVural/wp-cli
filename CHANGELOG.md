@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T18:12:06+00:00
+
+Fixed numeric sidebar labels persisting after late contact sync, including name-only history events. Prefer saved names for new conversations and preserve existing names when contacts contain no name. Added subtle pane padding, bold unread names and clearer preview separators.
+
 All notable changes to this project are recorded here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions are git tags (`vX.Y.Z`).
 
 _Last updated: 2026-10-31T18:03:42+00:00 (released v1.6.6)_

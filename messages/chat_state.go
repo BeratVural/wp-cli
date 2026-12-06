@@ -136,6 +136,18 @@ func (sm *SessionManager) snapshotPQ() []*Conversation {
 
 // getChatName returns the best display name for a chat.
 func (sm *SessionManager) getChatName(jid types.JID) string {
+	if jid.Server != types.GroupServer {
+		if names := sm.contactNameSource(); names != nil {
+			saved, push := names(jid.ToNonAD())
+			if saved != "" {
+				return saved
+			}
+			if push != "" {
+				return push
+			}
+		}
+		return jid.User
+	}
 	client := sm.getClient()
 	if client == nil {
 		return jid.User
@@ -148,19 +160,6 @@ func (sm *SessionManager) getChatName(jid types.JID) string {
 			return groupInfo.Name
 		}
 		return "Group Chat"
-	}
-
-	// For individual chats, try to get the contact name
-	if client.Store != nil {
-		contact, err := client.Store.Contacts.GetContact(sm.rootContext(), jid)
-		if err == nil && contact.Found {
-			if contact.FullName != "" {
-				return contact.FullName
-			}
-			if contact.PushName != "" {
-				return contact.PushName
-			}
-		}
 	}
 
 	return jid.User

@@ -178,8 +178,11 @@ func RenderChatTable() {
 		}
 		// One compact row: the name leads, with a muted preview when space permits.
 		label := tview.Escape(messages.SafeLabel(name))
+		if conv.Unread > 0 {
+			label = "[::b]" + label + "[::-]"
+		}
 		if conv.Preview != "" {
-			label += " [::d]" + tview.Escape(messages.SafeLabel(conv.Preview)) + "[::-]"
+			label += "  [::d]· " + tview.Escape(messages.SafeLabel(conv.Preview)) + "[::-]"
 		}
 		row := ctx.ChatTable.GetRowCount()
 		ctx.ChatTable.SetCell(row, 0, tview.NewTableCell(label).SetReference(conv).
@@ -209,7 +212,7 @@ func setChatColumnWidths(width int) {
 			timeWidth = w
 		}
 	}
-	nameWidth := width - timeWidth - 1
+	nameWidth := width - timeWidth - 3 // cell gap and sidebar padding
 	if nameWidth < 1 {
 		nameWidth = 1
 	}

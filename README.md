@@ -1,5 +1,9 @@
 # Native WhatsApp terminal client
 
+Updated: 2026-12-06T18:12:06+00:00
+
+Chat names refresh automatically after contact and history sync. Saved contact names take priority; profile names are used when available, otherwise a number remains. Restart the updated binary to apply the fix. Sidebar spacing, unread emphasis and selection have been refined.
+
 Updated: 2026-12-06T17:45:11+00:00
 
 A personal Linux terminal client based on [PalWorks/whatscli](https://github.com/PalWorks/whatscli), retaining its Go, whatsmeow, tview and SQLite implementation. The source licenses and acknowledgements are preserved; this branch uses AGPL-3.0-only, with the original BSD QR component and commercial-license notice retained. The original README is archived in docs/archive/UPSTREAM-README-v1.6.6.md.

@@ -144,6 +144,7 @@ func setupUI() {
 	SetupLeftPane()
 	right := tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(ctx.ChatHeader, 1, 0, false).AddItem(ctx.TextView, 0, 1, false).AddItem(ctx.ComposePane, 1, 0, true)
+	right.SetBorderPadding(0, 0, 1, 1)
 	content := tview.NewFlex()
 	ctx.Workspace = &workspaceLayout{Flex: tview.NewFlex().SetDirection(tview.FlexRow), content: content, right: right, separator: tview.NewBox()}
 	ctx.Workspace.AddItem(content, 0, 1, false).AddItem(ctx.TopBar, 1, 0, false)

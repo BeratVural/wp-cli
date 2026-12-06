@@ -14,7 +14,7 @@ func SetupLeftPane() *tview.Flex {
 	ctx.StatusTable = tview.NewTable()
 	ctx.GroupTable = tview.NewTable()
 	ctx.ChatTable = tview.NewTable().SetSelectable(true, false)
-	ctx.ChatTable.SetSelectedStyle(tcell.StyleDefault.Reverse(true))
+	ctx.ChatTable.SetSelectedStyle(tcell.StyleDefault.Reverse(true).Bold(true))
 	ctx.ChatTable.SetSelectedFunc(func(row, column int) { openSelectedChat() })
 	ctx.SearchInput = tview.NewInputField().SetLabel("/ ").SetPlaceholder("Search chats")
 	ctx.SearchInput.SetChangedFunc(func(text string) {
@@ -36,6 +36,7 @@ func SetupLeftPane() *tview.Flex {
 	header := tview.NewTextView().SetDynamicColors(true).SetText("[::b]Chats[::-]  [::d]Ctrl+F search[::-]")
 	ctx.LeftPane = tview.NewFlex().SetDirection(tview.FlexRow).
 		AddItem(header, 1, 0, false).AddItem(ctx.SearchInput, 1, 0, false).AddItem(ctx.ChatTable, 0, 1, true)
+	ctx.LeftPane.SetBorderPadding(0, 0, 1, 1)
 	return ctx.LeftPane
 }
 

@@ -1,5 +1,9 @@
 # Two-phase delivery status
 
+Updated: 2026-12-06T18:12:06+00:00
+
+Owner feedback follow-up: fixed late contact/name-only history sync labels and refined monochrome pane spacing, selection and unread emphasis. Live verification remains with the owner.
+
 Updated: 2026-12-06T17:45:11+00:00
 
 The complete original scope remains in docs/local/PROJECT.md. There are only two development phases.

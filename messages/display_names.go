@@ -40,8 +40,58 @@ func (sm *SessionManager) contactNameSource() contactNames {
 		if err != nil || !c.Found {
 			return "", ""
 		}
-		return c.FullName, c.PushName
+		saved := c.FullName
+		if saved == "" {
+			saved = c.FirstName
+		}
+		push := c.PushName
+		if push == "" {
+			push = c.BusinessName
+		}
+		return saved, push
 	}
+}
+
+// refreshContactNames runs after name-only syncs as well as conversation syncs.
+// It reads local stores only and never requests groups or creates empty DMs.
+func (sm *SessionManager) refreshContactNames() {
+	client := sm.getClient()
+	if client == nil || client.Store == nil || client.Store.Contacts == nil {
+		return
+	}
+	contacts, err := client.Store.Contacts.GetAllContacts(sm.rootContext())
+	if err != nil {
+		return
+	}
+	for jid := range contacts {
+		if jid.Server == types.GroupServer {
+			delete(contacts, jid)
+		}
+	}
+	sm.importContacts(contacts, nil)
+	sm.mu.RLock()
+	snapshot := sm.snapshotPQ()
+	sm.mu.RUnlock()
+	sm.uiHandler.UpdateChatList(snapshot)
+}
+
+// refreshContactName handles changes arriving after the startup contact import.
+func (sm *SessionManager) refreshContactName(jid types.JID) {
+	if jid.Server != types.DefaultUserServer && jid.Server != types.HiddenUserServer {
+		return
+	}
+	names := sm.contactNameSource()
+	if names == nil {
+		return
+	}
+	saved, push := names(jid.ToNonAD())
+	sm.importContacts(map[types.JID]types.ContactInfo{
+		jid.ToNonAD(): {Found: true, FullName: saved, PushName: push},
+	}, nil)
+	sm.mu.RLock()
+	snapshot := sm.snapshotPQ()
+	sm.mu.RUnlock()
+	sm.uiHandler.UpdateChatList(snapshot)
 }
 
 // senderLabel is the name shown for a message sender given as a JID string.

@@ -23,6 +23,17 @@ type eventHandler struct {
 
 func (eh *eventHandler) Handle(evt interface{}) {
 	switch v := evt.(type) {
+	case *events.AppStateSyncComplete:
+		eh.sm.goTask(eh.sm.refreshContactNames)
+	case *events.Contact:
+		eh.sm.refreshContactName(v.JID)
+	case *events.PushName:
+		eh.sm.refreshContactName(v.JID)
+		if !v.JIDAlt.IsEmpty() {
+			eh.sm.refreshContactName(v.JIDAlt)
+		}
+	case *events.BusinessName:
+		eh.sm.refreshContactName(v.JID)
 	case *events.Receipt:
 		eh.sm.handleReceipt(v)
 	case *events.ChatPresence:
@@ -253,6 +264,9 @@ func (eh *eventHandler) processIncomingMessage(evt *events.Message, text, previe
 	conv := eh.sm.convByJID[chatJID]
 	var toUpsert Conversation
 	if conv != nil {
+		if chatName != chat.User {
+			conv.Name = chatName
+		}
 		conv.LastMsgTime = int64(timestamp)
 		conv.Preview = preview
 		if !evt.Info.IsFromMe {

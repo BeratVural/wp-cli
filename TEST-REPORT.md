@@ -1,5 +1,9 @@
 # Validation and acceptance report
 
+Updated: 2026-12-06T18:12:06+00:00
+
+Owner feedback follow-up: synthetic regressions cover name-only history sync persistence, contact/push/business name events, saved-name priority and preserving labels for unnamed contacts. No personal account or storage was used. Full race tests, vet and build are rerun for the follow-up.
+
 Updated: 2026-12-06T17:45:11+00:00
 
 The local Linux candidate is built and its automated checks pass. Real-account acceptance is **not run** and daily-driver readiness is not certified from synthetic tests. The host is Fedora 44 GNOME/Wayland x86_64; Ubuntu itself was not tested. The request allowed the current device as the initial target.
