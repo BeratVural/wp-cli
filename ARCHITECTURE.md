@@ -1,5 +1,18 @@
 # Architecture
 
+Updated: 2026-12-06T13:10:12+00:00
+
+## Current local runtime
+
+main dispatches help/version/doctor/config/status before mutable startup. Fresh state uses XDG_DATA_HOME; legacy upstream state remains in XDG_CONFIG_HOME without copying keys. One lifetime flock covers TUI, login and logout. Status is a private, atomic JSON snapshot associated with the lock owner; one event-driven writer coalesces changes. Its fields exclude identifiers and messages. No socket, heartbeat or second WhatsApp connection is needed.
+
+SessionManager retains the upstream event channels, SQLite schema and command registry. Connection initialization has its own mutex and performs SQLite work outside sm.mu. Client/store reuse prevents leaked handles and duplicate sockets on retries. Only the manager reconnects. Confirmed device invalidation permits a fresh device; transient connection errors retain keys. Login/QR/logout execute as tracked background actions. Manual disconnect cancels the active attempt.
+
+Shutdown atomically closes work admission, cancels the root context, drains the command loop and admitted jobs/callbacks, disconnects and closes both SQLite stores. The TUI drains queued UI callbacks before Stop. SIGINT/SIGTERM/SIGHUP are routed to the same quit key path. `/reset confirm` schedules local deletion after shutdown and exits. Remote logout uses whatsmeow.Logout; a failed request does not intentionally erase local keys.
+
+The monochrome responsive workspace, upstream InputField completion, TextArea multiline mode and in-memory per-chat drafts remain intact. No dependency versions or protocol implementation changed.
+
+
 Updated: 2026-12-06T12:50:02+00:00
 
 The upstream table/backend contracts are retained, with contacts and groups rendered into ChatTable. Hidden legacy group/status table objects remain for compatibility with the existing handlers. The layout is built in setupUI and adapts during Draw, using focus state without acquiring Application's draw lock. There is no resize polling. Draw computes bounded column widths; sidebar search filters the cached conversation snapshot. UI actions enqueue commands without blocking; a full queue preserves the draft.

@@ -61,10 +61,10 @@ func cmdInfo(sm *SessionManager, client *whatsmeow.Client, cmdName string, param
 	if jid.Server == types.GroupServer {
 		// Group chat info is a network request: run it off the command loop
 		// under a timeout so a slow server never blocks other commands.
-		go sm.printGroupInfo(client, jid)
+		sm.goTask(func() { sm.printGroupInfo(sm.getClient(), jid) })
 	} else {
 		// Direct message contact info
-		contact, err := client.Store.Contacts.GetContact(context.Background(), jid)
+		contact, err := client.Store.Contacts.GetContact(sm.rootContext(), jid)
 		if err != nil {
 			sm.uiHandler.PrintError(fmt.Errorf("failed to get contact: %v", err))
 			return
@@ -104,6 +104,9 @@ func cmdInfo(sm *SessionManager, client *whatsmeow.Client, cmdName string, param
 
 // printGroupInfo fetches and prints group info for /info.
 func (sm *SessionManager) printGroupInfo(client *whatsmeow.Client, jid types.JID) {
+	if client == nil || !client.IsConnected() {
+		return
+	}
 	ctx, cancel := context.WithTimeout(sm.rootContext(), groupInfoTimeout)
 	defer cancel()
 	groupInfo, err := client.GetGroupInfo(ctx, jid)

@@ -1,5 +1,16 @@
 # Security
 
+Updated: 2026-12-06T13:10:12+00:00
+
+## Current local controls
+
+Help, version, config, doctor and status do not create files, change modes, open databases or contact WhatsApp. Mutating commands hold the session lock. Status snapshots exclude phone numbers, account IDs, message text and keys; the reader verifies the live lock and ownership token before showing a prior event. Files are opened without following symlinks, bounded in size and published through atomic rename.
+
+New state uses XDG_DATA_HOME with private modes. Legacy state is retained in place. Network failure does not delete session keys. Explicit logout sends the protocol unlink request and retains local message history; failure is reported. Confirmed server invalidation is distinct from a transient transport error. `/reset confirm` deletes only known session/history files after work and stores are closed; it does not unlink the phone-side device and does not remove config or media.
+
+The user installer refuses an existing wa command or destination. The uninstaller checks an installation receipt and refuses a modified binary or symlink. It retains account data and downloads. No system package, service or remote repository was installed, enabled or published. SQLite remains unencrypted; Secret Service/SQLCipher evaluation is still pending.
+
+
 Updated: 2026-12-06T12:39:27+00:00
 
 ## Local branch security status

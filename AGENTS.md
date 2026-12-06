@@ -1,18 +1,18 @@
 # AGENTS.md: WhatsCLI agent contract
 
-Updated: 2026-12-06T12:50:02+00:00
+Updated: 2026-12-06T13:10:12+00:00
 
-The UI is now assembled in ui_workspace.go; keep Draw free of calls to Application.GetFocus/SetFocus because tview holds its application lock while drawing. Use widget HasFocus and change focus only in event handlers. enqueueCommand is non-blocking and must preserve user input when full. Do not reintroduce automatic chat opening on arrow selection. Ctrl+J activates TextArea editing; Ctrl+S submits and Esc saves. UI tests use a simulation screen and synthetic channels without starting the WhatsApp session manager.
+## Local branch contract
 
+The owner explicitly requests local commits and no remote publishing. The Linux target, original requirements and two-phase scope are recorded in docs/local/PROJECT.md and UPSTREAM.md. Use `.tools/go/bin/go`, GOTOOLCHAIN=local, GOPATH=$PWD/.tools/gopath and GOCACHE=$PWD/.tools/cache. Run tests with isolated XDG config/data/cache homes; never use personal WhatsApp storage.
 
-Updated: 2026-12-06T12:39:27+00:00
+Fresh sessions live in XDG_DATA_HOME/whatscli. Existing upstream databases stay in XDG_CONFIG_HOME/whatscli and are never migrated automatically. Path helpers and inspection commands are read-only. SQLite paths go through config.SQLiteDSN; configuration is mapped strictly before replacing effective settings.
 
-## Local branch status
+SessionManager owns reconnect policy; whatsmeow auto-reconnect is disabled. getConnection serializes creation outside sm.mu and reuses the client/store until confirmed logout. Network failures never delete keys. Connection actions run off the manager loop. All backend background jobs and registered callbacks use beginWork/goTask admission; Shutdown cancels, drains and closes both stores. Use the manager context for network calls. `/reset confirm` exits and purges only after shutdown; do not delete databases while workers run.
 
-The owner explicitly requests meaningful local commits and no public repository or push. The local target is Linux x86_64. The original requirements are in docs/local/PROJECT.md; UPSTREAM.md records the baseline and remaining two-phase work. Go is project-local at .tools/go/bin/go; set GOTOOLCHAIN=local, GOPATH=$PWD/.tools/gopath and GOCACHE=$PWD/.tools/cache. All tests must use synthetic XDG homes under .tools/test-xdg/.
+queueUI tracks TUI callbacks. requestQuit drains the backend and queued UI work before stopping tview. ui_workspace.Draw must not call Application.GetFocus or SetFocus while tview holds its draw lock; use widget HasFocus. enqueueCommand remains non-blocking and preserves input on a full queue. UI tests use a simulation screen. Ctrl+J opens multiline editing, Ctrl+S submits and Esc saves.
 
-Protocol logging is disabled. PrivateFile and a lifetime Linux flock guard startup; SafeText plus tview escaping guard display boundaries. Preserve these controls and the explicit approval requirement for live account use.
-
+The CLI status reporter has one event-driven writer and contains only process ownership and connection state. Status readers require a live flock and matching owner, never open SQLite and never create a second WhatsApp connection. Real pairing, message sending, system package installation and service activation still require explicit owner approval.
 
 > Canonical instructions for every AI agent working in this repository (Claude Code, Gemini, Cursor, Copilot, Codex). `CLAUDE.md`, `GEMINI.md` and `.cursorrules` point here. Change rules here only.
 >

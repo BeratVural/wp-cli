@@ -1,5 +1,10 @@
 # Upstream and local development
 
+Updated: 2026-12-06T13:10:12+00:00
+
+The native CLI and session lifecycle changes are implemented. Inspect-only commands are side-effect free. New state uses XDG_DATA_HOME; existing upstream state remains in place. Retry reuses the original client/store, only one reconnect policy runs, network errors preserve credentials, shutdown drains admitted work and closes both stores, and explicit logout uses the upstream protocol API. Local installation scripts and examples/wa.config are included. No dependency version changed, no account was paired and nothing was published.
+
+
 Updated: 2026-12-06T12:50:02+00:00
 
 Phase 1 UI work is now implemented locally: terminal-inherited theme, unified recent chats, sidebar search, compact date-separated history, responsive single-panel layout, keyboard traversal, multiline editor and per-chat in-memory drafts. The upstream protocol, SQL schema and dependency versions remain intact. CLI, broader lifecycle fixes and Phase 2 requirements remain outstanding.

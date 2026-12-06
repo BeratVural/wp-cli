@@ -6,6 +6,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/PalWorks/whatscli/config"
@@ -23,7 +24,7 @@ func (md *MessageDatabase) Init() error {
 	if err := config.PrivateFile(dbPath); err != nil {
 		return err
 	}
-	db, err := sql.Open("sqlite3", dbPath+"?_journal_mode=WAL&_busy_timeout=5000")
+	db, err := sql.Open("sqlite3", config.SQLiteDSN(dbPath, url.Values{"_journal_mode": {"WAL"}, "_busy_timeout": {"5000"}}))
 	if err != nil {
 		return fmt.Errorf("failed to open metadata db: %w", err)
 	}

@@ -6,6 +6,19 @@ _Last updated: 2026-10-31T18:03:42+00:00 (released v1.6.6)_
 
 ## [Unreleased]
 
+Updated: 2026-12-06T13:10:12+00:00
+
+### Native CLI and lifecycle
+
+- Added wa login/logout/status/version/doctor/config/help, preserving interactive slash commands and disabling protocol logging.
+- Added private atomic runtime status tied to process ownership, without a second account connection or polling.
+- Moved new sessions into XDG_DATA_HOME while preserving existing upstream storage.
+- Added strict read-only config loading and SQLite URI path escaping.
+- Reused clients/stores on retries, removed duplicate reconnect policy, retained keys on network errors and cancelled active pairing on disconnect.
+- Tracked backend jobs and callbacks, drained work before store closure, and drained UI callbacks before normal TUI exit.
+- Changed logout to request server unlinking; reset now requires confirm and purges only after shutdown.
+- Added local install/uninstall scripts with collision and modified-file protection, plus an example configuration.
+
 Updated: 2026-12-06T12:50:02+00:00
 
 ### Local minimalist UI

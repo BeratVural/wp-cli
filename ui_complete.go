@@ -159,7 +159,7 @@ func setupCommandCompletion(input *tview.InputField) {
 		if _, ok := chatQuery(input.GetText(), commandPrefix()); ok {
 			// Offer chats right away. Queued: this callback runs while the
 			// input field holds its drop-down lock.
-			go ctx.App.QueueUpdateDraw(func() { input.Autocomplete() })
+			queueUI(func() { input.Autocomplete() })
 		}
 		return true
 	})

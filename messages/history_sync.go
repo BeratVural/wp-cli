@@ -4,7 +4,6 @@ package messages
 
 import (
 	"container/heap"
-	"context"
 	"errors"
 	"fmt"
 	"math"
@@ -28,7 +27,7 @@ func (sm *SessionManager) loadRecentChats() {
 
 	// Try to get all chats through the whatsmeow API
 	if client.Store != nil && client.Store.Contacts != nil {
-		contacts, err := client.Store.Contacts.GetAllContacts(context.Background())
+		contacts, err := client.Store.Contacts.GetAllContacts(sm.rootContext())
 		if err != nil {
 			sm.uiHandler.PrintError(fmt.Errorf("failed to load contacts for chat list: %v", err))
 			return
@@ -36,7 +35,7 @@ func (sm *SessionManager) loadRecentChats() {
 
 		// P-3: Pre-fetch all group names in a single batch call to avoid N+1 API calls.
 		groupNames := make(map[string]string) // JID string → group name
-		if groups, err := client.GetJoinedGroups(context.Background()); err == nil {
+		if groups, err := client.GetJoinedGroups(sm.rootContext()); err == nil {
 			for _, g := range groups {
 				if g.Name != "" {
 					groupNames[g.JID.String()] = g.Name

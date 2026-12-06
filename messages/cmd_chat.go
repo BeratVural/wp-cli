@@ -101,7 +101,7 @@ func cmdBacklog(sm *SessionManager, client *whatsmeow.Client, cmdName string, pa
 		count, anchor.ID, anchor.Timestamp.Format(time.RFC822)))
 
 	req := client.BuildHistorySyncRequest(anchor, count)
-	go func() {
+	sm.goTask(func() {
 		// Network send and polling both run off the event loop.
 		client := sm.getClient()
 		if client == nil {
@@ -124,7 +124,7 @@ func cmdBacklog(sm *SessionManager, client *whatsmeow.Client, cmdName string, pa
 		// Only refresh if the user is still viewing the same chat; the
 		// status is printed in the same UI update (ROADMAP row 10).
 		sm.showStatus(sm.refreshTarget(receiver), backlogStatus(before, after), err)
-	}()
+	})
 }
 
 // backlogStatus is the message shown when the backlog wait ends.
@@ -202,7 +202,7 @@ func (sm *SessionManager) waitForNewMessages(ctx context.Context, chat string, b
 
 func cmdSyncGroups(sm *SessionManager, client *whatsmeow.Client, cmdName string, params []string) {
 	sm.uiHandler.PrintText("Fetching joined groups from WhatsApp servers...")
-	go func() {
+	sm.goTask(func() {
 		// Re-fetch client inside the goroutine — the captured parameter
 		// may be stale if the connection dropped between dispatch and
 		// goroutine start (audit R-3).
@@ -211,7 +211,7 @@ func cmdSyncGroups(sm *SessionManager, client *whatsmeow.Client, cmdName string,
 			sm.uiHandler.PrintError(errors.New("not connected"))
 			return
 		}
-		groups, err := client.GetJoinedGroups(context.Background())
+		groups, err := client.GetJoinedGroups(sm.rootContext())
 		if err != nil {
 			sm.uiHandler.PrintError(fmt.Errorf("failed to fetch groups: %v", err))
 			return
@@ -258,5 +258,5 @@ func cmdSyncGroups(sm *SessionManager, client *whatsmeow.Client, cmdName string,
 
 		sm.uiHandler.UpdateChatList(safeList)
 		sm.uiHandler.PrintText(fmt.Sprintf("Synced %d groups.", len(groups)))
-	}()
+	})
 }

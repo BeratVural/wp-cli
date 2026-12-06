@@ -1,5 +1,14 @@
 # Roadmap & Backlog: WhatsCLI
 
+Updated: 2026-12-06T13:10:12+00:00
+
+## Local two-phase status
+
+Phase 1 now has the upstream baseline, private storage, terminal sanitization, responsive monochrome UI, keyboard navigation, in-memory drafts, multiline editing, native CLI and deterministic session shutdown. Synthetic tests cover storage persistence, credential retention on outages, cancelled pairing, duplicate initialization and safe cleanup. Account pairing and GNOME/Wayland end-to-end acceptance remain unverified.
+
+Phase 2 remains active work: outgoing reply/edit/reactions, message-copy UX and receipts/typing presentation, native Wayland clipboard attachments, notification verification, persistent drafts if needed, performance measurements, encryption assessment and the final acceptance audit. Preserve the two phases; do not add a separate daemon merely to fill a feature list. Background-mode design will be judged against session ownership and resource cost before implementation. Installation scripts and the configuration example are already prepared and tested in temporary prefixes.
+
+
 Updated: 2026-12-06T12:50:02+00:00
 
 Phase 1 UI work is implemented: monochrome defaults, unified chat list with search/previews/unread/time, active title, date separators, responsive one-panel navigation, focus traversal, multiline mode, in-memory drafts, command palette and non-blocking UI command submission. CLI commands, stronger session lifecycle and the remaining Phase 1 acceptance work are still open. Phase 2 remains open in full; persistent drafts, reply/edit/reaction sending and receipt presentation are among its requirements.

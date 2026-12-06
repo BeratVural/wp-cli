@@ -3,7 +3,6 @@
 package messages
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -78,7 +77,7 @@ func cmdSearchContact(sm *SessionManager, client *whatsmeow.Client, cmdName stri
 
 	query := strings.ToLower(strings.Join(params, " "))
 
-	contacts, err := client.Store.Contacts.GetAllContacts(context.Background())
+	contacts, err := client.Store.Contacts.GetAllContacts(sm.rootContext())
 	if err != nil {
 		sm.uiHandler.PrintError(fmt.Errorf("failed to get contacts: %v", err))
 		return

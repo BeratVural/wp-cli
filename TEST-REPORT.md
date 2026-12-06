@@ -1,5 +1,27 @@
 # Test report
 
+Updated: 2026-12-06T13:10:12+00:00
+
+**Table TR3: CLI and lifecycle evidence**
+
+| Check | Result | Evidence |
+|---|---|---|
+| go test -race -count=1 -timeout=45s ./... | PASS | .tools/cli-race.log |
+| go test ./..., go vet ./..., go build ./... | PASS | .tools/cli-test.log, .tools/cli-vet.log, .tools/cli-build.log |
+| Synthetic stored-device persistence and retry reuse | PASS, no network | TestSessionReuseAndPersistenceWithoutNetwork |
+| Concurrent initialization | PASS, one client for 12 callers | TestConcurrentConnectionInitialization |
+| Outage preserves keys; failed remote logout preserves keys | PASS using a rejecting HTTP transport | lifecycle_test.go |
+| Confirmed device invalidation | PASS, fresh unpaired device created locally | TestConfirmedLogoutAllowsFreshPairingDevice |
+| Work draining, pairing cancellation, reset confirmation and symlink refusal | PASS | lifecycle_test.go |
+| Inspection commands and runtime status | PASS, no filesystem creation or account connection | cli_test.go |
+| Installer/uninstaller | PASS in temporary prefixes only; collisions and modified binaries refused | .tools/install-check.log |
+| Standalone doctor/status | PASS with synthetic XDG locations | dist/wa doctor, dist/wa status |
+
+The device keys in persistence tests are freshly generated synthetic fixtures. A custom HTTP transport rejects every network attempt before it leaves the process. No real account, message or existing user database is used. These tests establish local persistence and lifecycle behavior; they do not establish successful authentication or server unlinking.
+
+The current Linux binary is dist/wa, built with trimpath and stripped debug symbols. Installation was not performed into the user's real prefix, and no service was enabled. Performance remains unmeasured.
+
+
 Updated: 2026-12-06T12:50:02+00:00
 
 **Table TR2: UI foundation evidence**

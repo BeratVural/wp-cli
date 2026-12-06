@@ -50,7 +50,7 @@ func (sm *SessionManager) canonicalUserJID(jid types.JID) types.JID {
 	if m == nil {
 		return jid
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), lidLookupTimeout)
+	ctx, cancel := context.WithTimeout(sm.rootContext(), lidLookupTimeout)
 	defer cancel()
 	pn, err := m.GetPNForLID(ctx, jid)
 	if err != nil || pn.IsEmpty() || pn.Server != types.DefaultUserServer {

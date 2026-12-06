@@ -34,7 +34,7 @@ func (sm *SessionManager) contactNameSource() contactNames {
 		return nil
 	}
 	return func(jid types.JID) (string, string) {
-		ctx, cancel := context.WithTimeout(context.Background(), contactLookupTimeout)
+		ctx, cancel := context.WithTimeout(sm.rootContext(), contactLookupTimeout)
 		defer cancel()
 		c, err := client.Store.Contacts.GetContact(ctx, jid)
 		if err != nil || !c.Found {

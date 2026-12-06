@@ -158,6 +158,9 @@ func closeOverlay() {
 
 // globalKeys handles F1 and the overlay's own keys before the key map.
 func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
+	if ctx.Quitting {
+		return nil
+	}
 	if ev.Key() == tcell.KeyCtrlQ {
 		return handleQuit(ev)
 	}

@@ -4,14 +4,23 @@ package main
 
 import (
 	"codeberg.org/tslocum/cbind"
+	"context"
 	"github.com/PalWorks/whatscli/messages"
 	"github.com/rivo/tview"
+	"sync"
 )
 
 // AppContext holds all application state that was previously scattered across
 // package-level variables. This makes dependencies explicit and the codebase
 // easier to test and maintain.
 type AppContext struct {
+	Quitting  bool
+	uiMu      sync.Mutex
+	uiWork    sync.WaitGroup
+	uiClosing bool
+	quitOnce  sync.Once
+	uiCtx     context.Context
+	uiCancel  context.CancelFunc
 	// UI Widgets
 	App             *tview.Application
 	TextView        *tview.TextView

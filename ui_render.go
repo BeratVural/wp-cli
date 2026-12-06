@@ -215,6 +215,10 @@ const imageViewerTimeout = 15 * time.Second
 // preview directories) are shown. Both sides are symlink-resolved and
 // containment is checked with filepath.Rel (audit S-2, REVIEW-3 finding 4).
 func renderImage(showCommand, path string, timeout time.Duration, dirs ...string) ([]byte, error) {
+	return renderImageContext(context.Background(), showCommand, path, timeout, dirs...)
+}
+
+func renderImageContext(parent context.Context, showCommand, path string, timeout time.Duration, dirs ...string) ([]byte, error) {
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("file not found: %v", err)
 	}
@@ -229,7 +233,7 @@ func renderImage(showCommand, path string, timeout time.Duration, dirs ...string
 	}
 	cmdParts = append(cmdParts, resolvedPath)
 
-	runCtx, cancel := context.WithTimeout(context.Background(), timeout)
+	runCtx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, cmdParts[0], cmdParts[1:]...)
 	// If the viewer leaves a child holding stdout open, stop waiting for it

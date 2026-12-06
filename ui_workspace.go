@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"github.com/PalWorks/whatscli/config"
 	"github.com/PalWorks/whatscli/messages"
 	"github.com/gdamore/tcell/v2"
@@ -88,11 +89,15 @@ func (w *workspaceLayout) Draw(screen tcell.Screen) {
 	if ctx.LastSeen != "" {
 		hints = tview.Escape(messages.SafeLabel(ctx.LastSeen)) + "  " + hints
 	}
+	if ctx.Quitting {
+		hints = "Closing session and flushing local storage..."
+	}
 	ctx.TopBar.SetText(statusText(ctx.Connected) + "  [::d]" + hints + "[::-]")
 	w.Flex.Draw(screen)
 }
 
 func setupUI() {
+	ctx.uiCtx, ctx.uiCancel = context.WithCancel(context.Background())
 	// Start every widget with the terminal's foreground and background. Only
 	// connection state and errors use semantic colors.
 	tview.Styles = tview.Theme{

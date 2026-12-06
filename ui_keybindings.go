@@ -133,7 +133,7 @@ func safeWriteClipboard(text string) (err error) {
 }
 
 func handleQuit(ev *tcell.EventKey) *tcell.EventKey {
-	ctx.App.Stop()
+	requestQuit()
 	return nil
 }
 

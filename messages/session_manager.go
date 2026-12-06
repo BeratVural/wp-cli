@@ -37,6 +37,17 @@ type SessionManager struct {
 	reconnecting    bool // guards against duplicate reconnect goroutines
 	loggedOut       bool // set on explicit logout to suppress auto-reconnect
 	stop            chan struct{}
+	managerDone     chan struct{}
+	shuttingDown    bool
+	resetOnShutdown bool
+	storagePrefix   string
+	shutdownErr     error
+	shutdownOnce    sync.Once
+	workers         sync.WaitGroup
+	connectionInit  sync.Mutex
+	connectionOp    sync.Mutex
+	attemptCtx      context.Context
+	attemptCancel   context.CancelFunc
 	eventHandler    *eventHandler
 	mu              sync.RWMutex
 	priorityQueue   PriorityQueue
@@ -57,6 +68,7 @@ type SessionManager struct {
 
 // initialize the SessionManager
 func (sm *SessionManager) Init(handler UiMessageHandler) error {
+	sm.storagePrefix = config.GetSessionFilePath()
 	sm.db = &MessageDatabase{}
 	if err := sm.db.Init(); err != nil {
 		return fmt.Errorf("database initialization failed: %w", err)
@@ -69,12 +81,17 @@ func (sm *SessionManager) Init(handler UiMessageHandler) error {
 
 	// Drop contact entries stored as empty chats by older versions.
 	if _, err := sm.db.DeleteEmptyConversations(); err != nil {
+		sm.db.Close()
 		return fmt.Errorf("database cleanup failed: %w", err)
 	}
 
 	// Load conversations from SQLite into PriorityQueue
 	convs, err := sm.db.GetConversations()
-	if err == nil {
+	if err != nil {
+		sm.db.Close()
+		return fmt.Errorf("load conversations: %w", err)
+	}
+	{
 		for _, c := range convs {
 			conv := c
 			heap.Push(&sm.priorityQueue, &conv)
@@ -107,71 +124,43 @@ func (sm *SessionManager) initRootContext() {
 
 // starts the receiver and message handling go routine
 func (sm *SessionManager) StartManager() error {
-	if sm.started {
-		return errors.New("session manager running, send commands to control")
+	sm.mu.Lock()
+	if sm.started || sm.shuttingDown || sm.rootContext().Err() != nil {
+		sm.mu.Unlock()
+		return errors.New("session manager already running or stopped")
 	}
 	sm.started = true
 	sm.stop = make(chan struct{})
-	// Show the stored chats at once, before (or without) a connection.
-	sm.mu.Lock()
+	sm.managerDone = make(chan struct{})
 	safeList := sm.snapshotPQ()
 	sm.mu.Unlock()
 	sm.uiHandler.UpdateChatList(safeList)
-	go sm.runManager()
+	go func() { defer close(sm.managerDone); sm.runManager() }()
 	return nil
 }
 
-func (sm *SessionManager) runManager() error {
-	client, err := sm.getConnection()
-	if err != nil {
-		sm.uiHandler.PrintError(fmt.Errorf("failed to create WhatsApp connection: %v", err))
-		return err
-	}
-
-	if client == nil {
-		sm.uiHandler.PrintError(errors.New("could not establish WhatsApp connection"))
-		return errors.New("could not establish WhatsApp connection")
-	}
-
-	// Run login asynchronously to allow command processing
-	go func() {
-		err = sm.loginWithConnection(client)
-		if err != nil {
-			sm.uiHandler.PrintError(err)
-		}
-	}()
-
+func (sm *SessionManager) runManager() {
+	sm.startConnectionAction(sm.loginUnlocked)
 	for {
 		select {
 		case <-sm.stop:
-			sm.uiHandler.PrintText("closing the receiver")
-			if client := sm.getClient(); client != nil {
-				client.Disconnect()
-			}
-			return nil
+			return
 		case command := <-sm.CommandChannel:
 			sm.execCommand(command)
-		case batteryMsg := <-sm.BatteryChannel:
-			sm.statusInfo.BatteryLoading = batteryMsg.loading
-			sm.statusInfo.BatteryPowersave = batteryMsg.powersave
-			sm.statusInfo.BatteryCharge = batteryMsg.charge
+		case battery := <-sm.BatteryChannel:
+			sm.statusInfo.BatteryLoading = battery.loading
+			sm.statusInfo.BatteryPowersave = battery.powersave
+			sm.statusInfo.BatteryCharge = battery.charge
 			sm.uiHandler.SetStatus(sm.statusInfo)
-		case statusMsg := <-sm.StatusChannel:
-			prevStatus := sm.statusInfo.Connected
-			if statusMsg.err != nil {
-			} else {
-				sm.statusInfo.Connected = statusMsg.connected
-			}
-
-			if client := sm.getClient(); client != nil {
-				sm.statusInfo.Connected = client.IsConnected()
-			} else {
-				sm.statusInfo.Connected = false
-			}
-
+		case status := <-sm.StatusChannel:
+			previous := sm.statusInfo.Connected
+			sm.statusInfo.Connected = status.connected
 			sm.uiHandler.SetStatus(sm.statusInfo)
-			if prevStatus != sm.statusInfo.Connected {
-				if sm.statusInfo.Connected {
+			if status.err != nil {
+				sm.uiHandler.PrintError(status.err)
+			}
+			if previous != status.connected {
+				if status.connected {
 					sm.uiHandler.PrintText("connected")
 				} else {
 					sm.uiHandler.PrintText("disconnected")
@@ -181,31 +170,82 @@ func (sm *SessionManager) runManager() error {
 	}
 }
 
-// Shutdown performs a clean shutdown, saving data and disconnecting
-func (sm *SessionManager) Shutdown() {
-	// Stop downloads, backlog polling and pending revoke requests first.
-	sm.ctxOnce.Do(sm.initRootContext)
-	sm.rootCancel()
-
+// beginWork makes admission atomic with shutdown. No WaitGroup Add can race
+// with the shutdown Wait once shuttingDown has been set under sm.mu.
+func (sm *SessionManager) beginWork() bool {
 	sm.mu.Lock()
-	if sm.started {
-		close(sm.stop)
-		sm.started = false
+	defer sm.mu.Unlock()
+	if sm.shuttingDown || sm.rootContext().Err() != nil {
+		return false
 	}
-	sm.mu.Unlock()
+	sm.workers.Add(1)
+	return true
+}
 
-	// Disconnect is handled by the runManager loop via channel close,
-	// but we can ensure it here too just in case
-	if client := sm.getClient(); client != nil && client.IsConnected() {
-		client.Disconnect()
+func (sm *SessionManager) goTask(task func()) bool {
+	if !sm.beginWork() {
+		return false
 	}
+	go func() { defer sm.workers.Done(); task() }()
+	return true
+}
 
-	// Close the metadata database to release file handles and flush WAL
-	if sm.db != nil {
-		if err := sm.db.Close(); err != nil {
-			fmt.Printf("warning: failed to close metadata db: %v\n", err)
+func (sm *SessionManager) publishStatus(connected bool, err error) {
+	select {
+	case <-sm.rootContext().Done():
+		return
+	default:
+	}
+	select {
+	case sm.StatusChannel <- StatusMsg{connected, err}:
+	case <-sm.rootContext().Done():
+	}
+}
+
+// Shutdown cancels work, drains admitted jobs and callbacks, then closes both
+// SQLite stores. A cancelled manager cannot be restarted.
+func (sm *SessionManager) Shutdown() error {
+	sm.shutdownOnce.Do(func() {
+		sm.rootContext()
+		sm.mu.Lock()
+		sm.shuttingDown = true
+		sm.loggedOut = true
+		sm.rootCancel()
+		if sm.started {
+			close(sm.stop)
+			sm.started = false
 		}
-	}
+		done := sm.managerDone
+		sm.mu.Unlock()
+		if client := sm.getClient(); client != nil {
+			client.Disconnect()
+		}
+		if done != nil {
+			<-done
+		}
+		sm.workers.Wait()
+		// All registered callbacks are admitted via beginWork. New ones now return
+		// without touching storage, and the library lock drains active dispatches.
+		if client := sm.getClient(); client != nil {
+			client.RemoveEventHandlers()
+			client.Disconnect()
+		}
+		sm.mu.Lock()
+		container := sm.container
+		sm.container = nil
+		sm.client = nil
+		sm.mu.Unlock()
+		if container != nil {
+			sm.shutdownErr = errors.Join(sm.shutdownErr, container.Close())
+		}
+		if sm.db != nil {
+			sm.shutdownErr = errors.Join(sm.shutdownErr, sm.db.Close())
+		}
+		if sm.resetOnShutdown {
+			sm.shutdownErr = errors.Join(sm.shutdownErr, purgeLocalSession(sm.storagePrefix))
+		}
+	})
+	return sm.shutdownErr
 }
 
 // executes a command via the command registry

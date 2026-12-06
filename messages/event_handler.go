@@ -8,7 +8,6 @@ package messages
 
 import (
 	"container/heap"
-	"context"
 	"fmt"
 	"time"
 
@@ -30,9 +29,10 @@ func (eh *eventHandler) Handle(evt interface{}) {
 		eh.sm.reconnecting = false
 		eh.sm.loggedOut = false
 		eh.sm.mu.Unlock()
-		eh.sm.StatusChannel <- StatusMsg{true, nil}
+		eh.sm.publishStatus(true, nil)
+		eh.sm.goTask(eh.sm.loadRecentChats)
 	case *events.Disconnected:
-		eh.sm.StatusChannel <- StatusMsg{false, nil}
+		eh.sm.publishStatus(false, nil)
 		// Attempt auto-reconnect unless logged out or already reconnecting
 		eh.sm.mu.Lock()
 		shouldReconnect := !eh.sm.loggedOut && !eh.sm.reconnecting && eh.sm.started
@@ -41,19 +41,19 @@ func (eh *eventHandler) Handle(evt interface{}) {
 		}
 		eh.sm.mu.Unlock()
 		if shouldReconnect {
-			go eh.sm.scheduleReconnect()
+			eh.sm.goTask(eh.sm.scheduleReconnect)
 		}
 	case *events.LoggedOut:
 		eh.sm.mu.Lock()
 		eh.sm.loggedOut = true
 		eh.sm.mu.Unlock()
-		eh.sm.StatusChannel <- StatusMsg{false, nil}
+		eh.sm.publishStatus(false, nil)
 		reasonText := fmt.Sprintf("%v", v.Reason)
 		eh.sm.uiHandler.PrintText("Logged out: " + reasonText)
 	case *events.DeleteForMe:
 		eh.sm.handleDeleteForMe(v)
 	case *events.HistorySync:
-		go eh.sm.processHistorySync(v.Data)
+		eh.sm.goTask(func() { eh.sm.processHistorySync(v.Data) })
 	}
 }
 
@@ -319,7 +319,7 @@ func (eh *eventHandler) handleMessage(evt *events.Message) {
 // Helper to get contact name
 func (eh *eventHandler) getContactName(jid types.JID) string {
 	if client := eh.sm.getClient(); client != nil && client.Store != nil {
-		contact, err := client.Store.Contacts.GetContact(context.Background(), jid)
+		contact, err := client.Store.Contacts.GetContact(eh.sm.rootContext(), jid)
 		if err == nil && contact.Found && contact.FullName != "" {
 			return contact.FullName
 		}
@@ -332,7 +332,7 @@ func (eh *eventHandler) getContactName(jid types.JID) string {
 // Helper to get short contact name
 func (eh *eventHandler) getContactShort(jid types.JID) string {
 	if client := eh.sm.getClient(); client != nil && client.Store != nil {
-		contact, err := client.Store.Contacts.GetContact(context.Background(), jid)
+		contact, err := client.Store.Contacts.GetContact(eh.sm.rootContext(), jid)
 		if err == nil && contact.Found && contact.PushName != "" {
 			return contact.PushName
 		}

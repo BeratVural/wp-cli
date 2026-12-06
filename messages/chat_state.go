@@ -3,7 +3,6 @@
 package messages
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -31,7 +30,7 @@ func (sm *SessionManager) setCurrentReceiver(id string) {
 
 	// Auto-mark as read in background (like WhatsApp Web)
 	if hasUnread {
-		go sm.markChatAsRead(id)
+		sm.goTask(func() { sm.markChatAsRead(id) })
 	}
 }
 
@@ -105,7 +104,7 @@ func (sm *SessionManager) markChatAsRead(jidStr string) {
 		return
 	}
 
-	if err := client.MarkRead(context.Background(), ids, time.Now(), chatJID, lastSender); err != nil {
+	if err := client.MarkRead(sm.rootContext(), ids, time.Now(), chatJID, lastSender); err != nil {
 		return
 	}
 
@@ -146,7 +145,7 @@ func (sm *SessionManager) getChatName(jid types.JID) string {
 
 	// For groups, use the group name if available
 	if jid.Server == "g.us" {
-		groupInfo, err := client.GetGroupInfo(context.Background(), jid)
+		groupInfo, err := client.GetGroupInfo(sm.rootContext(), jid)
 		if err == nil && groupInfo.Name != "" {
 			return groupInfo.Name
 		}
@@ -155,7 +154,7 @@ func (sm *SessionManager) getChatName(jid types.JID) string {
 
 	// For individual chats, try to get the contact name
 	if client.Store != nil {
-		contact, err := client.Store.Contacts.GetContact(context.Background(), jid)
+		contact, err := client.Store.Contacts.GetContact(sm.rootContext(), jid)
 		if err == nil && contact.Found {
 			if contact.FullName != "" {
 				return contact.FullName
@@ -211,7 +210,7 @@ func (sm *SessionManager) sendText(wid string, text string) {
 	}
 
 	// Send message
-	resp, err := client.SendMessage(context.Background(), receiver, msg)
+	resp, err := client.SendMessage(sm.rootContext(), receiver, msg)
 
 	if err != nil {
 		sm.uiHandler.PrintError(fmt.Errorf("failed to send message: %v", err))

@@ -12,11 +12,11 @@ import (
 	"github.com/rivo/tview"
 )
 
-type UiHandler struct{}
+type UiHandler struct{ reporter *statusReporter }
 
 func (u UiHandler) NewMessage(msg messages.Message) {
 	// QueueUpdateDraw must be called from a goroutine to avoid blocking the caller.
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		if len(ctx.CurRegions) == 0 || messageDate(ctx.CurRegions[len(ctx.CurRegions)-1].Timestamp) != messageDate(msg.Timestamp) {
 			PrintText("[::d]" + messageDate(msg.Timestamp) + "[::-]")
 		}
@@ -26,7 +26,7 @@ func (u UiHandler) NewMessage(msg messages.Message) {
 }
 
 func (u UiHandler) NewScreen(msgs []messages.Message) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		renderScreen(msgs)
 	})
 }
@@ -34,7 +34,7 @@ func (u UiHandler) NewScreen(msgs []messages.Message) {
 // NewScreenWithStatus redraws the messages and prints errs and status after
 // them in one queued draw, so the order is fixed (ROADMAP row 10).
 func (u UiHandler) NewScreenWithStatus(msgs []messages.Message, status string, errs ...error) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		renderScreen(msgs)
 		for _, err := range errs {
 			PrintError(err)
@@ -71,7 +71,7 @@ func renderScreen(msgs []messages.Message) {
 
 // UpdateChatList updates the table with the PriorityQueue content
 func (u UiHandler) UpdateChatList(pq []*messages.Conversation) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		// Update the store
 		ctx.AllChats = make([]*messages.Conversation, len(pq))
 		copy(ctx.AllChats, pq)
@@ -100,19 +100,19 @@ func (u UiHandler) UpdateChatList(pq []*messages.Conversation) {
 func (u UiHandler) SetChats(ids []messages.Chat) {}
 
 func (u UiHandler) PrintError(err error) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		PrintError(err)
 	})
 }
 
 func (u UiHandler) PrintText(msg string) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		PrintText(msg)
 	})
 }
 
 func (u UiHandler) PrintQR(qr string) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		fmt.Fprint(tview.ANSIWriter(ctx.TextView), qr+"\n")
 	})
 }
@@ -122,17 +122,17 @@ func (u UiHandler) PrintQR(qr string) {
 // goroutine, so a slow viewer never freezes input or redraws (ROADMAP row 6).
 func (u UiHandler) PrintFile(path string) {
 	general := config.Config.General
-	go func() {
-		out, err := renderImage(general.ShowCommand, path, imageViewerTimeout,
-			general.DownloadPath, general.PreviewPath)
-		ctx.App.QueueUpdateDraw(func() {
+	parent := uiContext()
+	startUIWork(func() {
+		out, err := renderImageContext(parent, general.ShowCommand, path, imageViewerTimeout, general.DownloadPath, general.PreviewPath)
+		queueUI(func() {
 			if err != nil {
 				PrintError(err)
 				return
 			}
 			_, _ = tview.ANSIWriter(ctx.TextView).Write(out)
 		})
-	}()
+	})
 }
 
 // OpenFile starts the system opener for path (a file or URL) without
@@ -143,7 +143,8 @@ func (u UiHandler) OpenFile(path string) error {
 }
 
 func (u UiHandler) SetStatus(status messages.SessionStatus) {
-	go ctx.App.QueueUpdateDraw(func() {
+	u.reporter.Publish(status)
+	queueUI(func() {
 		UpdateStatusBar(status)
 	})
 }
@@ -153,11 +154,11 @@ func (u UiHandler) ShowColorList() {
 	for idx, _ := range tcell.ColorNames {
 		out = out + "[" + idx + "]" + idx + "[-]\n"
 	}
-	PrintText(out)
+	queueUI(func() { PrintText(out) })
 }
 
 func (u UiHandler) Clear() {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		ctx.TextView.Clear()
 		PrintHelp()
 	})
@@ -166,7 +167,7 @@ func (u UiHandler) Clear() {
 // ReplaceText clears the pane (for example a QR code after login) and
 // prints the help and txt in one queued draw, so the order is fixed.
 func (u UiHandler) ReplaceText(txt string) {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		ctx.TextView.Clear()
 		PrintHelp()
 		PrintText(txt)
@@ -175,29 +176,25 @@ func (u UiHandler) ReplaceText(txt string) {
 
 // PrintHelp opens the help window (the /help command).
 func (u UiHandler) PrintHelp() {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		showOverlay("help")
 	})
 }
 
 func (u UiHandler) PrintCommands() {
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		PrintHelp()
 	})
 }
 
-func (u UiHandler) Quit() {
-	go ctx.App.QueueUpdateDraw(func() {
-		ctx.App.Stop()
-	})
-}
+func (u UiHandler) Quit() { queueUI(requestQuit) }
 
 func (u UiHandler) UpdateQR(qr string, attempt int, timeout int) {
 	// Pre-calculate the content to ensure atomic rendering
 	// Translate ANSI codes in the QR string to tview tags to avoid using ANSIWriter during draw
 	qtTrans := tview.TranslateANSI(qr)
 
-	go ctx.App.QueueUpdateDraw(func() {
+	queueUI(func() {
 		// 1. Clear Screen
 		ctx.TextView.Clear()
 

@@ -89,7 +89,7 @@ func runDownload(sm *SessionManager, client *whatsmeow.Client, cmdName string, p
 
 	sm.uiHandler.PrintText("[::d]downloading " + msg.Id + "...[::-]")
 	// Downloads can take a long time; never block runManager's event loop.
-	go func() {
+	sm.goTask(func() {
 		// Re-fetch the client: the captured one may be stale (audit R-3).
 		client := sm.getClient()
 		if client == nil {
@@ -106,7 +106,7 @@ func runDownload(sm *SessionManager, client *whatsmeow.Client, cmdName string, p
 			return
 		}
 		sm.deliverDownload(mode, path)
-	}()
+	})
 }
 
 // deliverDownload hands a saved file to the UI according to mode. `open` only
@@ -305,7 +305,7 @@ func cmdRevoke(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 		return
 	}
 
-	go func() {
+	sm.goTask(func() {
 		client := sm.getClient()
 		if client == nil {
 			sm.uiHandler.PrintError(errors.New("not connected to WhatsApp"))
@@ -319,7 +319,7 @@ func cmdRevoke(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 			return
 		}
 		sm.applyRevoke(msg.ChatId, msg.Id, "revoked: "+msg.Id)
-	}()
+	})
 }
 
 // applyRevoke marks a message revoked in SQLite and refreshes the screen if

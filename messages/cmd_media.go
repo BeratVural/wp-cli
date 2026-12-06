@@ -3,7 +3,6 @@
 package messages
 
 import (
-	"context"
 	"fmt"
 	"mime"
 	"net/http"
@@ -63,7 +62,7 @@ func cmdMedia(sm *SessionManager, client *whatsmeow.Client, cmdName string, para
 			mediaType := mediaTypes[cmdName]
 
 			var msg *waProto.Message
-			uploaded, err := client.Upload(context.Background(), data, mediaType)
+			uploaded, err := client.Upload(sm.rootContext(), data, mediaType)
 			if err != nil {
 				sm.uiHandler.PrintError(fmt.Errorf("failed to upload: %v", err))
 				return
@@ -122,7 +121,7 @@ func cmdMedia(sm *SessionManager, client *whatsmeow.Client, cmdName string, para
 				}
 			}
 
-			resp, err := client.SendMessage(context.Background(), jid, msg)
+			resp, err := client.SendMessage(sm.rootContext(), jid, msg)
 			if err != nil {
 				sm.uiHandler.PrintError(fmt.Errorf("failed to send media: %v", err))
 			} else {

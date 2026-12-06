@@ -49,11 +49,11 @@ func (sm *SessionManager) handleIncomingRevoke(src types.MessageSource, targetID
 	case revokeApply:
 		sm.applyRevoke(target.ChatId, target.Id, "")
 	case revokeCheckAdmin:
-		go func() {
+		sm.goTask(func() {
 			if sm.isGroupAdmin(src.Chat, src.Sender, src.SenderAlt) {
 				sm.applyRevoke(target.ChatId, target.Id, "")
 			}
-		}()
+		})
 	}
 }
 

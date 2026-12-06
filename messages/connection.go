@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/PalWorks/whatscli/config"
@@ -22,39 +23,81 @@ func (sm *SessionManager) SetDebug(_ bool) {}
 
 // getConnection creates or returns the existing WhatsApp client.
 func (sm *SessionManager) getConnection() (*whatsmeow.Client, error) {
-	sm.mu.Lock()
-	defer sm.mu.Unlock()
-
-	if sm.client == nil {
-		// Create database store for WhatsApp
-		dbPath := config.GetSessionFilePath() + ".db"
-		if err := config.PrivateFile(dbPath); err != nil {
-			return nil, err
-		}
-		// Never emit protocol logs, including when the legacy debug flag is set.
-		logger := waLog.Noop
-		container, err := sqlstore.New(context.Background(), "sqlite3", "file:"+dbPath+"?_foreign_keys=on", logger)
-		if err != nil {
-			return nil, fmt.Errorf("failed to connect to database: %v", err)
-		}
-
-		// Get device store
-		deviceStore, err := container.GetFirstDevice(context.Background())
-		if err != nil {
-			return nil, fmt.Errorf("failed to get device: %v", err)
-		}
-
-		// Create client
-		client := whatsmeow.NewClient(deviceStore, logger)
-
-		// Set event handler
-		client.AddEventHandler(sm.eventHandler.Handle)
-
-		sm.client = client
-		sm.container = container
+	sm.connectionInit.Lock()
+	defer sm.connectionInit.Unlock()
+	if err := sm.rootContext().Err(); err != nil {
+		return nil, err
 	}
+	if client := sm.getClient(); client != nil {
+		if !client.Store.Deleted {
+			return client, nil
+		}
+		// A confirmed server logout invalidates this device object. Explicit
+		// login must create a fresh device instead of retrying a deleted store.
+		client.RemoveEventHandlers()
+		client.Disconnect()
+		sm.mu.Lock()
+		oldStore := sm.container
+		sm.client, sm.container = nil, nil
+		sm.mu.Unlock()
+		if oldStore != nil {
+			if err := oldStore.Close(); err != nil {
+				return nil, err
+			}
+		}
+	}
+	path := config.GetSessionFilePath() + ".db"
+	if err := config.PrivateFile(path); err != nil {
+		return nil, err
+	}
+	container, err := sqlstore.New(sm.rootContext(), "sqlite3", config.SQLiteDSN(path, url.Values{"_foreign_keys": {"on"}, "_busy_timeout": {"5000"}}), waLog.Noop)
+	if err != nil {
+		return nil, fmt.Errorf("open session store: %w", err)
+	}
+	device, err := container.GetFirstDevice(sm.rootContext())
+	if err != nil {
+		container.Close()
+		return nil, fmt.Errorf("load device: %w", err)
+	}
+	client := whatsmeow.NewClient(device, waLog.Noop)
+	// The manager alone owns retry policy. Two independent retry loops can
+	// otherwise open concurrent sockets and replace each other's sessions.
+	client.EnableAutoReconnect = false
+	client.InitialAutoReconnect = false
+	client.BackgroundEventCtx = sm.rootContext()
+	client.AddEventHandler(func(event interface{}) {
+		if !sm.beginWork() {
+			return
+		}
+		defer sm.workers.Done()
+		sm.eventHandler.Handle(event)
+	})
+	sm.mu.Lock()
+	if sm.shuttingDown {
+		sm.mu.Unlock()
+		container.Close()
+		return nil, context.Canceled
+	}
+	sm.client, sm.container = client, container
+	sm.mu.Unlock()
+	return client, nil
+}
 
-	return sm.client, nil
+// startConnectionAction keeps login/QR/logout waits off the command loop and
+// admits at most one account operation at a time.
+func (sm *SessionManager) startConnectionAction(action func() error) {
+	if !sm.connectionOp.TryLock() {
+		sm.uiHandler.PrintError(errors.New("a connection operation is already in progress"))
+		return
+	}
+	if !sm.goTask(func() {
+		defer sm.connectionOp.Unlock()
+		if err := action(); err != nil && sm.rootContext().Err() == nil {
+			sm.uiHandler.PrintError(err)
+		}
+	}) {
+		sm.connectionOp.Unlock()
+	}
 }
 
 // getClient safely returns the current client pointer under a read lock.
@@ -67,83 +110,70 @@ func (sm *SessionManager) getClient() *whatsmeow.Client {
 // login logs in the user. It tries to see if a session already exists. If not,
 // tries to create a new one using qr scanned on the terminal.
 func (sm *SessionManager) login() error {
-	// Clear any existing connection for retry
-	sm.mu.Lock()
-	sm.client = nil
-	sm.mu.Unlock()
-
-	client, err := sm.getConnection()
-	if err != nil {
-		return fmt.Errorf("failed to create WhatsApp connection: %v", err)
+	if !sm.connectionOp.TryLock() {
+		return errors.New("connection operation already in progress")
 	}
-
-	if client == nil {
-		return errors.New("could not establish WhatsApp connection")
-	}
-
-	// Try to log in
-	return sm.loginWithConnection(client)
+	defer sm.connectionOp.Unlock()
+	return sm.loginUnlocked()
 }
 
-// loginWithConnection logs in the user using a provided connection. It tries to
-// see if a session already exists. If not, tries to create a new one using qr
-// scanned on the terminal.
-func (sm *SessionManager) loginWithConnection(client *whatsmeow.Client) error {
-	sm.uiHandler.PrintText("connecting..")
-
-	// Ensure connection is clean before starting
-	if client.IsConnected() {
-		client.Disconnect()
-		sm.StatusChannel <- StatusMsg{false, nil}
-		// Small pause to ensure disconnection completes
-		time.Sleep(500 * time.Millisecond)
+func (sm *SessionManager) loginUnlocked() error {
+	client, err := sm.getConnection()
+	if err != nil {
+		return err
 	}
+	if client.IsConnected() {
+		return nil
+	}
+	attempt, cancel := context.WithCancel(sm.rootContext())
+	sm.mu.Lock()
+	if sm.attemptCancel != nil {
+		sm.attemptCancel()
+	}
+	sm.attemptCtx, sm.attemptCancel = attempt, cancel
+	sm.mu.Unlock()
+	err = sm.loginWithConnection(client)
+	if err != nil {
+		cancel()
+		client.Disconnect()
+	}
+	return err
+}
 
-	// Check if we need to pair
+func (sm *SessionManager) connectionContext() context.Context {
+	sm.mu.RLock()
+	attempt := sm.attemptCtx
+	sm.mu.RUnlock()
+	if attempt != nil {
+		return attempt
+	}
+	return sm.rootContext()
+}
+
+func (sm *SessionManager) cancelConnection() {
+	sm.mu.Lock()
+	sm.loggedOut = true
+	cancel := sm.attemptCancel
+	sm.mu.Unlock()
+	if cancel != nil {
+		cancel()
+	}
+}
+
+func (sm *SessionManager) loginWithConnection(client *whatsmeow.Client) error {
+	if client.IsConnected() {
+		return nil
+	}
+	sm.uiHandler.PrintText("connecting...")
 	if client.Store.ID == nil {
-		// Need to pair with QR code
 		return sm.loginWithQRCode(client)
 	}
-
-	// We have credentials, try connecting
-	err := client.Connect()
-	if err != nil {
-		// If we get authentication errors, we may need to re-pair
-		if errors.Is(err, whatsmeow.ErrNotConnected) ||
-			errors.Is(err, whatsmeow.ErrNotLoggedIn) {
-			sm.uiHandler.PrintText("Session expired, need to scan QR code again")
-
-			// Clear the device from the store
-			err := client.Store.Delete(context.Background())
-			if err != nil {
-				return fmt.Errorf("failed to clear expired session: %v", err)
-			}
-
-			// Recreate the client — set nil under lock, then call
-			// getConnection which acquires its own lock
-			sm.mu.Lock()
-			sm.client = nil
-			sm.mu.Unlock()
-
-			client, err = sm.getConnection()
-			if err != nil {
-				return fmt.Errorf("failed to create new connection: %v", err)
-			}
-
-			// Try pairing
-			return sm.loginWithQRCode(client)
-		}
-
-		return fmt.Errorf("connection failed: %v", err)
+	// Network failures never delete credentials or fall back to pairing. A
+	// confirmed LoggedOut event is the only server-driven invalidation.
+	if err := client.ConnectContext(sm.connectionContext()); err != nil {
+		return fmt.Errorf("connection failed; saved session retained: %w", err)
 	}
-
-	sm.uiHandler.PrintText("Session restored successfully")
-	sm.StatusChannel <- StatusMsg{true, nil}
-
-	// Load existing chats after successful connection
-	go sm.loadRecentChats()
-
-	return nil
+	return nil // Connected event, not socket creation, confirms successful login.
 }
 
 // loginWithQRCode handles the QR code pairing flow.
@@ -151,11 +181,11 @@ func (sm *SessionManager) loginWithQRCode(client *whatsmeow.Client) error {
 	sm.uiHandler.PrintText("Please scan the QR code with your phone")
 
 	// Request QR code
-	qrChan, err := client.GetQRChannel(sm.rootContext())
+	qrChan, err := client.GetQRChannel(sm.connectionContext())
 	if err != nil {
 		return fmt.Errorf("failed to get QR channel: %v", err)
 	}
-	err = client.Connect()
+	err = client.ConnectContext(sm.connectionContext())
 	if err != nil {
 		return fmt.Errorf("error connecting to WhatsApp: %v", err)
 	}
@@ -169,8 +199,8 @@ func (sm *SessionManager) consumeQREvents(qrChan <-chan whatsmeow.QRChannelItem)
 	qrCount := 0
 	for {
 		select {
-		case <-sm.rootContext().Done():
-			return sm.rootContext().Err()
+		case <-sm.connectionContext().Done():
+			return sm.connectionContext().Err()
 		case evt, ok := <-qrChan:
 			if !ok {
 				return errors.New("QR pairing ended without success; use /login to retry")
@@ -184,14 +214,9 @@ func (sm *SessionManager) consumeQREvents(qrChan <-chan whatsmeow.QRChannelItem)
 				qr := qrcode.New().Get(evt.Code)
 				sm.uiHandler.UpdateQR(string(*qr), qrCount, int(evt.Timeout.Seconds()))
 			case "success":
-				sm.uiHandler.ReplaceText("Successfully logged in!")
-				select {
-				case sm.StatusChannel <- StatusMsg{true, nil}:
-				case <-sm.rootContext().Done():
-					return sm.rootContext().Err()
-				}
-				go sm.loadRecentChats()
+				sm.uiHandler.ReplaceText("Device paired; waiting for the connection")
 				return nil
+
 			case "timeout", "error":
 				return errors.New("QR pairing timed out or failed; use /login to retry")
 			}
@@ -201,10 +226,11 @@ func (sm *SessionManager) consumeQREvents(qrChan <-chan whatsmeow.QRChannelItem)
 
 // disconnect disconnects the WhatsApp session.
 func (sm *SessionManager) disconnect() error {
-	if client := sm.getClient(); client != nil && client.IsConnected() {
+	sm.cancelConnection()
+	if client := sm.getClient(); client != nil {
 		client.Disconnect()
-		sm.StatusChannel <- StatusMsg{false, nil}
 	}
+	sm.publishStatus(false, nil)
 	return nil
 }
 
@@ -269,35 +295,37 @@ func (sm *SessionManager) scheduleReconnect() {
 	sm.uiHandler.PrintError(errors.New("auto-reconnect failed after 5 attempts — use /connect to retry"))
 }
 
-// logout logs out the user, deletes session file.
+// logout asks WhatsApp to unlink this device. Failure retains local keys so
+// the user can retry; disconnect alone must never masquerade as logout.
 func (sm *SessionManager) logout() error {
-	sm.mu.Lock()
-	sm.loggedOut = true // suppress auto-reconnect
-	if sm.client == nil {
-		sm.mu.Unlock()
-		sm.StatusChannel <- StatusMsg{false, nil}
-		sm.uiHandler.PrintText("Already logged out")
+	client := sm.getClient()
+	if client == nil || client.Store.ID == nil {
+		sm.uiHandler.PrintText("No paired session")
 		return nil
 	}
-
-	// Capture and clear client under lock
-	client := sm.client
-	sm.client = nil
+	sm.mu.Lock()
+	sm.loggedOut = true
 	sm.mu.Unlock()
-
-	// Disconnect + delete session outside lock (avoids blocking other goroutines)
-	if client.IsConnected() {
-		client.Disconnect()
+	if !client.IsConnected() {
+		return errors.New("connect before logging out; session keys were retained")
 	}
-
-	if client.Store != nil {
-		err := client.Store.Delete(context.Background())
-		if err != nil {
-			sm.uiHandler.PrintText("Warning: Couldn't properly remove session: " + err.Error())
+	ctx, cancel := context.WithTimeout(sm.rootContext(), 30*time.Second)
+	defer cancel()
+	if err := client.Logout(ctx); err != nil {
+		return fmt.Errorf("remote logout failed; session keys retained unless the server already removed them: %w", err)
+	}
+	sm.mu.Lock()
+	container := sm.container
+	sm.client = nil
+	sm.container = nil
+	sm.mu.Unlock()
+	client.RemoveEventHandlers()
+	if container != nil {
+		if err := container.Close(); err != nil {
+			return err
 		}
 	}
-
-	sm.uiHandler.PrintText("Successfully logged out")
-	sm.StatusChannel <- StatusMsg{false, nil}
+	sm.publishStatus(false, nil)
+	sm.uiHandler.PrintText("Device unlinked; local message history retained")
 	return nil
 }
