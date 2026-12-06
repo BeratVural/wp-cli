@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T20:33:33+00:00
+
+Published source and signed package repositories to GitHub Pages. Handle Pages auto-enable during initial publishing and tag binary source revisions from BUILD-INFO.txt.
+
 Updated: 2026-12-06T20:30:59+00:00
 
 Verified installing wp-cli by package name through signed APT and DNF metadata in disposable Ubuntu/Fedora containers. Scoped repository trust remains enabled throughout. Fedora setup explicitly accepts its already fingerprint-verified metadata key during cache initialization.

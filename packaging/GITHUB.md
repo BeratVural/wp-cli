@@ -1,5 +1,9 @@
 # GitHub package repositories
 
+Updated: 2026-12-06T20:33:33+00:00
+
+Source and gh-pages were published to BeratVural/wp-cli. Pages is built at https://beratvural.github.io/wp-cli/. Version tags point to the exact source commit recorded in BUILD-INFO.txt, even when later publication-only fixes have landed on main. The publisher handles GitHub automatically enabling Pages after a gh-pages push.
+
 Updated: 2026-12-06T20:28:06+00:00
 
 Public source: https://github.com/BeratVural/wp-cli

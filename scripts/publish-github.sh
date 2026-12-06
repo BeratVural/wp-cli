@@ -8,6 +8,9 @@ site=${WP_CLI_SITE_DIR:-"$PWD/.tools/repository-site"}
 case "$repo" in *[!0-9A-Za-z_./-]*|'') echo 'Invalid repository' >&2; exit 1;; esac
 [ -f "$site/apt/dists/stable/InRelease" ] && [ -f "$site/rpm/x86_64/repodata/repomd.xml.asc" ] || { echo 'Build and verify signed repositories first.' >&2; exit 1; }
 [ -z "$(git status --porcelain)" ] || { echo 'Commit sources before publishing.' >&2; exit 1; }
+source_commit=$(sed -n 's/^Commit: //p' release-assets/BUILD-INFO.txt)
+[ "${#source_commit}" -eq 40 ] || { echo 'Missing source revision in BUILD-INFO.txt' >&2; exit 1; }
+git cat-file -e "$source_commit^{commit}"
 # Never send keys, stores, toolchains or untracked files to GitHub.
 if git ls-files | grep -Eq '(^|/)(\.tools|\.release-keys)/|\.(db|db-wal|db-shm)$'; then
  echo 'Refusing to publish private build or storage paths.' >&2; exit 1
@@ -40,7 +43,10 @@ if ! git -C "$work/pages" diff --cached --quiet; then
 fi
 if ! gh api "repos/$repo/pages" > "$work/pages-info.json" 2>/dev/null; then
  printf '{"build_type":"legacy","source":{"branch":"gh-pages","path":"/"}}\n' > "$work/pages-config.json"
- gh api --method POST "repos/$repo/pages" --input "$work/pages-config.json" > "$work/pages-info.json"
+ # Pushing gh-pages can enable Pages between our GET and POST.
+ if ! gh api --method POST "repos/$repo/pages" --input "$work/pages-config.json" > "$work/pages-info.json"; then
+  gh api "repos/$repo/pages" > "$work/pages-info.json"
+ fi
 fi
 cat > "$work/release-notes.md" <<EOF
 Native Linux x86_64 WP CLI with the Vural opening and darkorchid accents.
@@ -52,7 +58,7 @@ EOF
 if gh release view "wp-cli-v$version" --repo "$repo" >/dev/null 2>&1; then
  echo 'Release already exists; it was left unchanged.'
 else
- gh release create "wp-cli-v$version" --repo "$repo" --target main --title "WP CLI $version" --notes-file "$work/release-notes.md" \
+ gh release create "wp-cli-v$version" --repo "$repo" --target "$source_commit" --title "WP CLI $version" --notes-file "$work/release-notes.md" \
   "release-assets/wp-cli_${version}-1_amd64.deb" "release-assets/wp-cli-${version}-1.x86_64.rpm" \
   "release-assets/wp-cli-${version}-linux-amd64.tar.gz" "release-assets/wp-cli-${version}-source.tar.gz" \
   release-assets/SHA256SUMS release-assets/SHA256SUMS.asc release-assets/BUILD-INFO.txt
