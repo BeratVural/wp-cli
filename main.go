@@ -25,7 +25,7 @@ func main() {
 	os.Exit(runCLI(os.Args[1:], os.Stdout, os.Stderr))
 }
 
-func runTUI() (result error) {
+func runTUI(offline bool) (result error) {
 	if err := config.InitConfig(); err != nil {
 		return err
 	}
@@ -50,13 +50,21 @@ func runTUI() (result error) {
 		result = errors.Join(result, ctx.SessionManager.Shutdown())
 		cleanupClipboardFiles(ctx.ClipboardFiles)
 	}()
+	ctx.Drafts, err = ctx.SessionManager.LoadDrafts()
+	if err != nil {
+		return err
+	}
 	setupUI()
 	defer func() { ctx.uiCancel(); ctx.uiMu.Lock(); ctx.uiClosing = true; ctx.uiMu.Unlock() }()
 	// Do not start WhatsApp if terminal initialization fails.
 	var start sync.Once
 	ctx.App.SetBeforeDrawFunc(func(tcell.Screen) bool {
 		start.Do(func() {
-			if err := ctx.SessionManager.StartManager(); err != nil {
+			startManager := ctx.SessionManager.StartManager
+			if offline {
+				startManager = ctx.SessionManager.StartOffline
+			}
+			if err := startManager(); err != nil {
 				queueUI(func() { PrintError(err) })
 			}
 		})

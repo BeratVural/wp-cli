@@ -17,9 +17,10 @@ import (
 
 const cliHelp = `wa - personal WhatsApp terminal client
 
-Usage: wa [command]
+Usage: wa [--offline] [command]
 
   wa           Open the keyboard-driven interface
+  wa --offline Browse local history without connecting
   wa login     Open the interface to pair or restore the saved device
   wa logout    Unlink the stored device, retaining local message history
   wa status    Inspect the running process and its last connection event
@@ -36,6 +37,7 @@ The legacy --debug flag is accepted; protocol logging remains disabled.
 func runCLI(args []string, out, errOut io.Writer) int {
 	flags := flag.NewFlagSet("wa", flag.ContinueOnError)
 	flags.SetOutput(errOut)
+	offline := flags.Bool("offline", false, "browse local history without connecting")
 	help := flags.Bool("help", false, "show help")
 	shortHelp := flags.Bool("h", false, "show help")
 	version := flags.Bool("version", false, "show version")
@@ -92,7 +94,7 @@ func runCLI(args []string, out, errOut io.Writer) int {
 			fmt.Fprintln(out, "Logout complete. Local message history retained.")
 		}
 	case "", "login":
-		err = runTUI()
+		err = runTUI(*offline)
 	default:
 		fmt.Fprintf(errOut, "wa: unknown command %q; run wa help\n", messages.SafeLabel(command))
 		return 2

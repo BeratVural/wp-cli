@@ -7,11 +7,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
 	"github.com/PalWorks/whatscli/config"
-	"github.com/gen2brain/beeep"
 	_ "github.com/mattn/go-sqlite3" // SQLite driver
 
 	"go.mau.fi/whatsmeow"
@@ -24,41 +24,45 @@ import (
 // SessionManager deals with the connection and receives commands from the UI
 // it updates the UI accordingly
 type SessionManager struct {
-	db              *MessageDatabase
-	currentReceiver string // currently selected chat for message handling
-	viewAnchor      uint64 // oldest timestamp shown in the open chat (chat_view.go)
-	uiHandler       UiMessageHandler
-	client          *whatsmeow.Client
-	container       *sqlstore.Container
-	BatteryChannel  chan BatteryMsg
-	StatusChannel   chan StatusMsg
-	CommandChannel  chan Command
-	ChatChannel     chan Chat
-	TextChannel     chan *waProto.Message
-	statusInfo      SessionStatus
-	activityChannel chan activityEvent
-	started         bool
-	reconnecting    bool // guards against duplicate reconnect goroutines
-	loggedOut       bool // set on explicit logout to suppress auto-reconnect
-	stop            chan struct{}
-	managerDone     chan struct{}
-	shuttingDown    bool
-	resetOnShutdown bool
-	storagePrefix   string
-	shutdownErr     error
-	shutdownOnce    sync.Once
-	workers         sync.WaitGroup
-	networkOnce     sync.Once
-	networkJobs     chan func()
-	sendOverride    func(context.Context, types.JID, *waE2E.Message) (whatsmeow.SendResponse, error)
-	connectionInit  sync.Mutex
-	connectionOp    sync.Mutex
-	attemptCtx      context.Context
-	attemptCancel   context.CancelFunc
-	eventHandler    *eventHandler
-	mu              sync.RWMutex
-	priorityQueue   PriorityQueue
-	convByJID       map[string]*Conversation
+	db               *MessageDatabase
+	currentReceiver  string // currently selected chat for message handling
+	browsingOlder    bool
+	viewAnchor       uint64 // oldest timestamp shown in the open chat (chat_view.go)
+	uiHandler        UiMessageHandler
+	client           *whatsmeow.Client
+	container        *sqlstore.Container
+	BatteryChannel   chan BatteryMsg
+	StatusChannel    chan StatusMsg
+	CommandChannel   chan Command
+	ChatChannel      chan Chat
+	TextChannel      chan *waProto.Message
+	statusInfo       SessionStatus
+	activityChannel  chan activityEvent
+	started          bool
+	reconnecting     bool // guards against duplicate reconnect goroutines
+	loggedOut        bool // set on explicit logout to suppress auto-reconnect
+	stop             chan struct{}
+	managerDone      chan struct{}
+	shuttingDown     bool
+	resetOnShutdown  bool
+	storagePrefix    string
+	shutdownErr      error
+	stopOnce         sync.Once
+	shutdownOnce     sync.Once
+	workers          sync.WaitGroup
+	notificationOnce sync.Once
+	notifications    chan notificationInput
+	networkOnce      sync.Once
+	networkJobs      chan func()
+	sendOverride     func(context.Context, types.JID, *waE2E.Message) (whatsmeow.SendResponse, error)
+	connectionInit   sync.Mutex
+	connectionOp     sync.Mutex
+	attemptCtx       context.Context
+	attemptCancel    context.CancelFunc
+	eventHandler     *eventHandler
+	mu               sync.RWMutex
+	priorityQueue    PriorityQueue
+	convByJID        map[string]*Conversation
 
 	// Root context for work that outlives a command: downloads, backlog
 	// requests and polling, revoke requests. Cancelled by Shutdown. Created
@@ -131,7 +135,12 @@ func (sm *SessionManager) initRootContext() {
 }
 
 // starts the receiver and message handling go routine
-func (sm *SessionManager) StartManager() error {
+func (sm *SessionManager) StartManager() error { return sm.startManager(true) }
+
+// StartOffline serves local history without opening or pairing an account.
+func (sm *SessionManager) StartOffline() error { return sm.startManager(false) }
+
+func (sm *SessionManager) startManager(connect bool) error {
 	sm.mu.Lock()
 	if sm.started || sm.shuttingDown || sm.rootContext().Err() != nil {
 		sm.mu.Unlock()
@@ -143,12 +152,14 @@ func (sm *SessionManager) StartManager() error {
 	safeList := sm.snapshotPQ()
 	sm.mu.Unlock()
 	sm.uiHandler.UpdateChatList(safeList)
-	go func() { defer close(sm.managerDone); sm.runManager() }()
+	go func() { defer close(sm.managerDone); sm.runManager(connect) }()
 	return nil
 }
 
-func (sm *SessionManager) runManager() {
-	sm.startConnectionAction(sm.loginUnlocked)
+func (sm *SessionManager) runManager(connect bool) {
+	if connect {
+		sm.startConnectionAction(sm.loginUnlocked)
+	}
 	var typingTimer *time.Timer
 	var typingExpired <-chan time.Time
 	syncing := 0
@@ -245,8 +256,8 @@ func (sm *SessionManager) publishStatus(connected bool, err error) {
 
 // Shutdown cancels work, drains admitted jobs and callbacks, then closes both
 // SQLite stores. A cancelled manager cannot be restarted.
-func (sm *SessionManager) Shutdown() error {
-	sm.shutdownOnce.Do(func() {
+func (sm *SessionManager) Stop() {
+	sm.stopOnce.Do(func() {
 		sm.rootContext()
 		sm.mu.Lock()
 		sm.shuttingDown = true
@@ -271,6 +282,28 @@ func (sm *SessionManager) Shutdown() error {
 			client.RemoveEventHandlers()
 			client.Disconnect()
 		}
+		// Preserve text from accepted UI commands the cancelled loop did not dispatch.
+		for {
+			select {
+			case command := <-sm.CommandChannel:
+				if command.Name == "send" && len(command.Params) >= 2 {
+					sm.uiHandler.SendFailed(command.Params[0], strings.Join(command.Params[1:], " "))
+				}
+				if command.Name == "reply" && len(command.Params) >= 2 {
+					if target, found, err := sm.db.GetMessage(command.Params[0]); err == nil && found {
+						sm.uiHandler.SendFailed(target.ChatId, strings.Join(command.Params[1:], " "))
+					}
+				}
+			default:
+				return
+			}
+		}
+	})
+}
+
+func (sm *SessionManager) Shutdown() error {
+	sm.Stop()
+	sm.shutdownOnce.Do(func() {
 		sm.mu.Lock()
 		container := sm.container
 		sm.container = nil
@@ -295,7 +328,7 @@ func (sm *SessionManager) execCommand(command Command) {
 
 	handler, ok := commandRegistry[command.Name]
 	if !ok {
-		sm.uiHandler.PrintText("[" + config.Config.Colors.Negative + "]Unknown command: [-]" + command.Name)
+		sm.uiHandler.PrintText("[" + config.Config.Colors.Negative + "]Unknown command: [-]" + DisplayText(command.Name))
 		return
 	}
 	handler(sm, client, command.Name, command.Params)
@@ -312,19 +345,4 @@ func checkParam(arr []string, length int) bool {
 		return false
 	}
 	return true
-}
-
-// notify will send a notification via beeep if EnableNotification is true. If
-// UseTerminalBell is true it will send a terminal bell instead.
-func notify(title, message string) error {
-	if !config.Config.General.EnableNotifications {
-		return nil
-	} else if config.Config.General.UseTerminalBell {
-		_, err := fmt.Printf("\a")
-		return err
-	}
-	if !config.Config.General.NotificationPreview {
-		title, message = "WhatsApp", "New message"
-	}
-	return beeep.Notify(SafeLabel(title), SafeLabel(message), "")
 }

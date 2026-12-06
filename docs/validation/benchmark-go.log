@@ -1,0 +1,21 @@
+goos: linux
+goarch: amd64
+pkg: github.com/PalWorks/whatscli
+cpu: AMD Ryzen 5 7500F 6-Core Processor
+BenchmarkSidebarSearch1000-12    	    5740	     97940 ns/op	   24010 B/op	    1001 allocs/op
+BenchmarkSidebarSearch1000-12    	    5985	     97666 ns/op	   24009 B/op	    1001 allocs/op
+BenchmarkSidebarSearch1000-12    	    5643	     96650 ns/op	   24008 B/op	    1001 allocs/op
+PASS
+ok  	github.com/PalWorks/whatscli	1.735s
+goos: linux
+goarch: amd64
+pkg: github.com/PalWorks/whatscli/messages
+cpu: AMD Ryzen 5 7500F 6-Core Processor
+BenchmarkSQLiteSearch/Chat400-12         	    4203	    131242 ns/op	   66378 B/op	     819 allocs/op
+BenchmarkSQLiteSearch/Chat400-12         	    4180	    130762 ns/op	   66376 B/op	     819 allocs/op
+BenchmarkSQLiteSearch/Chat400-12         	    4495	    130395 ns/op	   66376 B/op	     819 allocs/op
+BenchmarkSQLiteSearch/All20000-12        	      50	  10975860 ns/op	   66312 B/op	     818 allocs/op
+BenchmarkSQLiteSearch/All20000-12        	      51	  10879187 ns/op	   66312 B/op	     818 allocs/op
+BenchmarkSQLiteSearch/All20000-12        	      52	  11040563 ns/op	   66314 B/op	     818 allocs/op
+PASS
+ok  	github.com/PalWorks/whatscli/messages	3.503s

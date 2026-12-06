@@ -53,7 +53,7 @@ func getTextMessageString(msg *messages.Message) string {
 	}
 	if msg.FromMe {
 		switch msg.Delivery {
-		case 1:
+		case 0, 1:
 			text += " [::d](sent)[::-]"
 		case 2:
 			text += " [::d](delivered)[::-]"

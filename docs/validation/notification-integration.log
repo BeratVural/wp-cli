@@ -1,0 +1,4 @@
+=== RUN   TestDesktopNotificationIntegration
+--- PASS: TestDesktopNotificationIntegration (0.01s)
+PASS
+ok  	github.com/PalWorks/whatscli/messages	0.014s

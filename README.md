@@ -1,10 +1,10 @@
 # Native WhatsApp terminal client
 
-Updated: 2026-12-06T13:10:12+00:00
+Updated: 2026-12-06T17:45:11+00:00
 
 A personal Linux terminal client based on [PalWorks/whatscli](https://github.com/PalWorks/whatscli), retaining its Go, whatsmeow, tview and SQLite implementation. The source licenses and acknowledgements are preserved; this branch uses AGPL-3.0-only, with the original BSD QR component and commercial-license notice retained. The original README is archived in docs/archive/UPSTREAM-README-v1.6.6.md.
 
-Phase 1 implementation is substantially in place; Phase 2 and live-account acceptance are not complete. No real account has been paired, and this build is not yet declared daily-driver ready. The original full scope remains in [docs/local/PROJECT.md](docs/local/PROJECT.md).
+The local implementation of both phases is delivered; live-account acceptance remains pending explicit owner approval. No real account has been paired, and this build is not yet declared daily-driver ready. The original full scope remains in [docs/local/PROJECT.md](docs/local/PROJECT.md).
 
 ## Build and install
 
@@ -12,6 +12,7 @@ Go 1.27.4 and GCC were used on Fedora 44 x86_64. Ubuntu is the intended deployme
 
 ```sh
 go build -trimpath -ldflags '-s -w' -o dist/wa .
+./dist/wa --offline  # browse local history without connecting
 ./dist/wa doctor
 ./dist/wa version
 ./scripts/install.sh
@@ -40,28 +41,30 @@ Uninstallation removes an unchanged installed binary and its receipt. It preserv
 | wa config | Show settings/storage locations and privacy settings, without creating files |
 | wa help | Show CLI help |
 
-Running wa or wa login initiates a WhatsApp connection. Pairing requires scanning the QR code yourself. The development agent has not run either against a real account. Status, doctor, config, help and version never open a second WhatsApp connection. A stopped process is detected from the actual flock, not from a stale PID or status file.
+Running wa or wa login initiates a WhatsApp connection; wa --offline serves local history without connecting until you explicitly choose /login. Pairing requires scanning the QR code yourself. The development agent has not run either against a real account. Status, doctor, config, help and version never open a second WhatsApp connection. A stopped process is detected from the actual flock, not from a stale PID or status file.
 
 Tab/Shift+Tab cycle chats, history and input. Ctrl+F searches the sidebar; Enter opens a chat. Ctrl+R replies to the selected message (or newest message), Ctrl+K opens the command chooser, Ctrl+U prompts for an attachment path, Ctrl+N starts a new recipient command, Ctrl+L redraws, Ctrl+G shows help and Ctrl+Q quits. Esc returns between panels. Ctrl+O reconnects; Alt+R marks the chat read. With history focused, y copies message text and e prepares an edit of your own text. `/react <message-id> <emoji|remove>` changes your reaction. Mouse capture defaults off.
 
-Ctrl+J opens multiline editing; Shift+Enter also works in terminals that distinguish it. Enter inserts a newline, Ctrl+S submits and Esc saves back to the inline composer. Drafts survive chat switches and searches in memory; failed sends restore text without discarding newer input. Quoted replies and sent/delivered/read states appear in the compact stream. A group receipt currently means at least one recipient, rather than every member. `/reply <message-id> <text>` and `/edit <message-id> <text>` expose the same actions as the keyboard shortcuts. Slash commands retain upstream text, group, media, search and history operations; type / or Ctrl+G to inspect their exact syntax. `/reset confirm` exits and deletes local keys/history after stores close; it does not unlink the phone-side device, so prefer logout first.
+Ctrl+J opens multiline editing; Shift+Enter also works in terminals that distinguish it. Enter inserts a newline, Ctrl+S submits and Esc saves back to the inline composer. Drafts survive chat switches/searches and are saved to SQLite on clean shutdown; failed sends restore text without discarding newer input. Quoted replies and sent/delivered/read states appear in the compact stream. A group receipt currently means at least one recipient, rather than every member. `/reply <message-id> <text>` and `/edit <message-id> <text>` expose the same actions as the keyboard shortcuts. Slash commands retain upstream text, group, media, search and history operations; type / or Ctrl+G to inspect their exact syntax. `/reset confirm` exits and deletes local keys/history after stores close; it does not unlink the phone-side device, so prefer logout first.
 
 ## Clipboard and media
 
 Native Wayland text copy/paste uses wl-copy/wl-paste. `/clipboard` stages a PNG image or one file copied from a file manager, including GNOME’s copied-file format. Review the generated path and press Enter before sending; nothing is uploaded merely by copying content. Staged PNG files are private and removed at shutdown. File URIs accept only local regular files. Clipboard images are capped at 16 MiB; normal attachment reads are capped at 100 MiB. Paths are literal and preserve spaces, without shell evaluation. Use `o` on selected media to download and open it with the system application, including voice-message playback.
 
-Typing/sync activity appears in the status bar. `online_presence = true` marks the linked client available so WhatsApp supplies typing events; disable it if you do not want that presence signal. Live server behavior has not yet been tested.
+Typing/sync activity appears in the status bar. `online_presence = true` marks the linked client available so WhatsApp supplies typing events; disable it if you do not want that presence signal. Live server behavior has not yet been tested. /more browses older stored messages within a bounded 2,000-message view; /latest returns to the newest page.
 
 ## Storage and privacy
 
 Settings use XDG_CONFIG_HOME/whatscli/whatscli.config. Fresh session keys and history use XDG_DATA_HOME/whatscli; existing upstream databases stay in the config directory without automatic migration. Directory/file modes are 0700/0600. Only one process may own a session. [examples/wa.config](examples/wa.config) documents the current defaults.
 
-Protocol logs are disabled, including with the legacy --debug flag. Notifications are off by default, and message previews are separately opt-in. SQLite is unencrypted at rest. Incoming message rendering removes terminal controls and escapes UI markup. A complete display-boundary audit and Secret Service/SQLCipher evaluation remain part of hardening.
+Protocol logs are disabled, including with the legacy --debug flag. Notifications are off by default, and message previews are separately opt-in. SQLite is unencrypted at rest. Incoming message rendering removes terminal controls and escapes UI markup. The display-boundary audit and Secret Service/SQLCipher assessment are recorded in SECURITY.md.
 
 ## Validation and remaining work
 
 Synthetic tests cover resizing, keyboard navigation, Turkish/Unicode text, drafts, terminal sanitization, local session persistence, network failure without key deletion, concurrent initialization, cancellation, reset and shutdown. Test, race, vet and build checks pass. Installer checks use temporary prefixes only. [TEST-REPORT.md](TEST-REPORT.md) records the evidence and limitations.
 
-The remaining Phase 2 work is notification verification, the final display/draft hardening review, performance measurements, encryption assessment and final acceptance. A background mode is under evaluation; it will not introduce duplicate account ownership. No performance target or live-account result is claimed.
+A synthetic GNOME notification and offline process/CPU/RSS/latency benchmarks were completed. BENCHMARK.md states the measured scope; connected performance and live-account behavior remain unverified. Background mode was evaluated: the installed tmux can retain the same foreground process; a daemon/service is not required or enabled.
 
-See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [UPSTREAM.md](UPSTREAM.md) and [ROADMAP.md](ROADMAP.md). Next action: complete the hardening/measurement group and the final acceptance audit.
+Measurements: [BENCHMARK.md](BENCHMARK.md).
+
+See [ARCHITECTURE.md](ARCHITECTURE.md), [SECURITY.md](SECURITY.md), [UPSTREAM.md](UPSTREAM.md) and [ROADMAP.md](ROADMAP.md). Next action: owner-approved live acceptance, or independent use of the documented checklist.

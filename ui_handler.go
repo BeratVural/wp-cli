@@ -52,6 +52,9 @@ var renderedChat string
 // newly opened chat starts at its latest message; a redraw of the same chat
 // keeps the user's scroll position.
 func renderScreen(msgs []messages.Message) {
+	if len(msgs) > 0 && msgs[0].ChatId != ctx.CurrentReceiver.Id {
+		return
+	}
 	ctx.TextView.Clear()
 	screen := getMessagesString(msgs)
 	ctx.TextView.SetText(screen)

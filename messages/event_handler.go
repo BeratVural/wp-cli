@@ -293,16 +293,14 @@ func (eh *eventHandler) processIncomingMessage(evt *events.Message, text, previe
 	if isCurrent {
 		shown := []Message{msg}
 		eh.sm.labelSenders(shown)
-		eh.sm.uiHandler.NewMessage(shown[0])
+		eh.sm.uiHandler.NewScreen(eh.sm.getMessages(chatJID))
 	} else if !evt.Info.IsFromMe {
 		if timestamp > uint64(time.Now().Unix()-30) {
 			senderName := eh.sm.senderLabel(evt.Info.Sender.String(), eh.getContactShort(evt.Info.Sender))
 			if senderName == "" {
 				senderName = "New Message"
 			}
-			if err := notify(senderName, text); err != nil {
-				eh.sm.uiHandler.PrintError(err)
-			}
+			eh.sm.queueNotification(senderName, text)
 		}
 	}
 

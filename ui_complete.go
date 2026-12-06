@@ -44,6 +44,7 @@ var commandHints = []commandHint{
 	{"login", "", "(Re)connect"},
 	{"logout", "", "Log out and delete data"},
 	{"more", "", "Show older messages"},
+	{"latest", "", "Return to the newest messages"},
 	{"open", "<msg-id>", "Download and open"},
 	{"promote", "<userid>", "Promote to admin"},
 	{"quit", "", "Exit"},

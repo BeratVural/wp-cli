@@ -47,7 +47,7 @@ func (sm *SessionManager) getConnection() (*whatsmeow.Client, error) {
 		}
 	}
 	path := config.GetSessionFilePath() + ".db"
-	if err := config.PrivateFile(path); err != nil {
+	if err := config.PrivateSQLiteFile(path); err != nil {
 		return nil, err
 	}
 	container, err := sqlstore.New(sm.rootContext(), "sqlite3", config.SQLiteDSN(path, url.Values{"_foreign_keys": {"on"}, "_busy_timeout": {"5000"}}), waLog.Noop)
@@ -277,7 +277,7 @@ func (sm *SessionManager) scheduleReconnect() {
 		}
 
 		if err := sm.login(); err != nil {
-			sm.uiHandler.PrintText(fmt.Sprintf("Reconnect attempt %d failed: %v", attempt, err))
+			sm.uiHandler.PrintText(fmt.Sprintf("Reconnect attempt %d failed; saved session retained", attempt))
 			backoff *= 2
 			if backoff > maxBackoff {
 				backoff = maxBackoff

@@ -80,7 +80,7 @@ func handleCopyUser(ev *tcell.EventKey) *tcell.EventKey {
 				if err := safeWriteClipboard(val.ContactId); err != nil {
 					PrintError(err)
 				} else {
-					PrintText("copied id of " + val.ContactName + " to clipboard")
+					PrintText("copied id of " + tview.Escape(messages.SafeLabel(val.ContactName)) + " to clipboard")
 				}
 			}
 		}
@@ -89,7 +89,7 @@ func handleCopyUser(ev *tcell.EventKey) *tcell.EventKey {
 		if err := safeWriteClipboard(ctx.CurrentReceiver.Id); err != nil {
 			PrintError(err)
 		} else {
-			PrintText("copied id of " + ctx.CurrentReceiver.Name + " to clipboard")
+			PrintText("copied id of " + tview.Escape(messages.SafeLabel(ctx.CurrentReceiver.Name)) + " to clipboard")
 		}
 	}
 	return nil
@@ -453,6 +453,9 @@ func EnterCommand(key tcell.Key) {
 		}
 		parsed := parseTypedCommand(text)
 		name, params := parsed.Name, parsed.Params
+		if name == "latest" {
+			ctx.TextView.ScrollToEnd()
+		}
 		if name == "clipboard" {
 			handleClipboardAttachment()
 			return

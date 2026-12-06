@@ -6,6 +6,18 @@ _Last updated: 2026-10-31T18:03:42+00:00 (released v1.6.6)_
 
 ## [Unreleased]
 
+Updated: 2026-12-06T17:45:11+00:00
+
+### Final local hardening and measurements
+
+- Escaped search/contact/group/path status data and rejected stale chat snapshots.
+- Bounded visible history at 2,000 messages with older browsing and /latest.
+- Added clean-exit SQLite draft snapshots after work/UI draining, including pending send text.
+- Tightened existing SQLite sidecar permissions and kept group/read network waits off the manager loop.
+- Added direct bounded D-Bus notifications with privacy/markup handling and verified a synthetic desktop notification.
+- Added --offline for local history and reproducible real-PTY performance/shutdown measurements.
+- Completed security/policy/encryption/background assessments and requirement-level acceptance evidence.
+
 Updated: 2026-12-06T17:23:09+00:00
 
 ### Daily messaging and clipboard

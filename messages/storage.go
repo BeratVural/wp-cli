@@ -21,7 +21,7 @@ type MessageDatabase struct {
 // Init initializes the message database with a file-based SQLite connection.
 func (md *MessageDatabase) Init() error {
 	dbPath := config.GetSessionFilePath() + "_meta.db"
-	if err := config.PrivateFile(dbPath); err != nil {
+	if err := config.PrivateSQLiteFile(dbPath); err != nil {
 		return err
 	}
 	db, err := sql.Open("sqlite3", config.SQLiteDSN(dbPath, url.Values{"_journal_mode": {"WAL"}, "_busy_timeout": {"5000"}}))
@@ -109,7 +109,8 @@ func (md *MessageDatabase) InitWithDB(db *sql.DB) error {
 	}
 	_, err = md.db.Exec(`CREATE TABLE IF NOT EXISTS message_reactions (
   chat_id TEXT NOT NULL,message_id TEXT NOT NULL,sender TEXT NOT NULL,emoji TEXT NOT NULL,
-  timestamp_ms INTEGER NOT NULL,PRIMARY KEY(chat_id,message_id,sender));`)
+  timestamp_ms INTEGER NOT NULL,PRIMARY KEY(chat_id,message_id,sender));
+ CREATE TABLE IF NOT EXISTS drafts(chat_id TEXT PRIMARY KEY,text TEXT NOT NULL);`)
 	return err
 }
 
@@ -544,4 +545,26 @@ func collectMessages(rows *sql.Rows) ([]Message, error) {
 		return msgs, fmt.Errorf("error iterating message rows: %w", err)
 	}
 	return msgs, nil
+}
+
+// GetMessageWindow bounds the live view while keeping old history in SQLite.
+// Older browsing keeps the earliest part of the requested range; live mode
+// follows the latest part. /more and /latest switch between these views.
+func (md *MessageDatabase) GetMessageWindow(chat string, since uint64, limit int, older bool) ([]Message, error) {
+	order := "DESC"
+	if older {
+		order = "ASC"
+	}
+	rows, err := md.db.Query(`SELECT `+messageColumns+` FROM messages WHERE chat_id=? AND timestamp>=? ORDER BY timestamp `+order+`,id `+order+` LIMIT ?`, chat, since, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result, err := collectMessages(rows)
+	if !older {
+		for left, right := 0, len(result)-1; left < right; left, right = left+1, right-1 {
+			result[left], result[right] = result[right], result[left]
+		}
+	}
+	return result, err
 }

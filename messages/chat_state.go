@@ -16,6 +16,7 @@ func (sm *SessionManager) setCurrentReceiver(id string) {
 	sm.mu.Lock()
 	sm.currentReceiver = id
 	sm.viewAnchor = anchor
+	sm.browsingOlder = false
 	// Check if conversation has unread messages
 	hasUnread := false
 	if conv := sm.convByJID[id]; conv != nil && conv.Unread > 0 {
@@ -169,12 +170,12 @@ func (sm *SessionManager) getChatName(jid types.JID) string {
 // for the open chat, the newest page for any other chat.
 func (sm *SessionManager) getMessages(wid string) []Message {
 	sm.mu.RLock()
-	open, anchor := sm.currentReceiver == wid, sm.viewAnchor
+	open, anchor, older := sm.currentReceiver == wid, sm.viewAnchor, sm.browsingOlder
 	sm.mu.RUnlock()
 	if !open {
 		anchor = sm.openViewAnchor(wid)
 	}
-	msgs, err := sm.db.GetMessagesSince(wid, anchor)
+	msgs, err := sm.db.GetMessageWindow(wid, anchor, maxDisplayMessages, older)
 	if err != nil {
 		sm.uiHandler.PrintError(fmt.Errorf("failed to load messages: %v", err))
 		return []Message{}

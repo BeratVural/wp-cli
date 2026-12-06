@@ -87,7 +87,7 @@ func runDownload(sm *SessionManager, client *whatsmeow.Client, cmdName string, p
 		dir = config.Config.General.PreviewPath
 	}
 
-	sm.uiHandler.PrintText("[::d]downloading " + msg.Id + "...[::-]")
+	sm.uiHandler.PrintText("[::d]downloading " + DisplayText(msg.Id) + "...[::-]")
 	// Downloads can take a long time; never block runManager's event loop.
 	sm.goTask(func() {
 		// Re-fetch the client: the captured one may be stale (audit R-3).
@@ -119,8 +119,8 @@ func (sm *SessionManager) deliverDownload(mode downloadMode, path string) {
 	case modeOpen:
 		if !safeToOpen(path) {
 			// Sender-chosen types such as .exe, .bat or .lnk would run.
-			sm.uiHandler.PrintText("[::d] -> " + path + "[::-]")
-			sm.uiHandler.PrintText("Saved but not opened: " + openRefusalReason(path) +
+			sm.uiHandler.PrintText("[::d] -> " + DisplayText(path) + "[::-]")
+			sm.uiHandler.PrintText("Saved but not opened: " + DisplayText(openRefusalReason(path)) +
 				" Open it yourself only if you trust the sender.")
 			return
 		}
@@ -128,7 +128,7 @@ func (sm *SessionManager) deliverDownload(mode downloadMode, path string) {
 			sm.uiHandler.PrintError(fmt.Errorf("open %s: %w", path, err))
 		}
 	default:
-		sm.uiHandler.PrintText("[::d] -> " + path + "[::-]")
+		sm.uiHandler.PrintText("[::d] -> " + DisplayText(path) + "[::-]")
 	}
 }
 
@@ -266,7 +266,7 @@ func cmdURL(sm *SessionManager, client *whatsmeow.Client, cmdName string, params
 		sm.uiHandler.PrintText("No URL found in message")
 		return
 	}
-	sm.uiHandler.PrintText("[::d]opening " + link + "[::-]")
+	sm.uiHandler.PrintText("[::d]opening " + DisplayText(link) + "[::-]")
 	// OpenFile only starts the opener; a hanging browser never blocks
 	// runManager (ROADMAP row 5).
 	if err := sm.uiHandler.OpenFile(link); err != nil {
@@ -318,7 +318,7 @@ func cmdRevoke(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 			sm.uiHandler.PrintError(fmt.Errorf("revoke message: %w", err))
 			return
 		}
-		sm.applyRevoke(msg.ChatId, msg.Id, "revoked: "+msg.Id)
+		sm.applyRevoke(msg.ChatId, msg.Id, "revoked: "+DisplayText(msg.Id))
 	})
 }
 

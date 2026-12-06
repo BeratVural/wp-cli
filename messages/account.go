@@ -29,7 +29,7 @@ func logoutStoredSession(ctx context.Context, makeClient func(*store.Device) *wh
 	} else if err != nil {
 		return false, err
 	}
-	if err := config.PrivateFile(path); err != nil {
+	if err := config.PrivateSQLiteFile(path); err != nil {
 		return false, err
 	}
 	container, err := sqlstore.New(ctx, "sqlite3", config.SQLiteDSN(path, url.Values{"_foreign_keys": {"on"}, "_busy_timeout": {"5000"}}), waLog.Noop)

@@ -38,7 +38,7 @@ func PrintErrorMsg(text string, err error) {
 func PrintHelp() {
 	fmt.Fprint(ctx.TextView, welcomeText(config.Config.Keymap, config.Config.General.CmdPrefix))
 	fmt.Fprintln(ctx.TextView, "")
-	fmt.Fprintln(ctx.TextView, "[::d]Settings: "+tview.Escape(config.GetConfigFilePath())+"[::-]")
+	fmt.Fprintln(ctx.TextView, "[::d]Settings: "+tview.Escape(messages.SafeLabel(config.GetConfigFilePath()))+"[::-]")
 }
 
 // UpdateStatusBar shows the connection state in the top bar. (The phone

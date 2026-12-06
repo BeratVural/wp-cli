@@ -82,7 +82,7 @@ func TestCmdMore_PagesOlderThenReportsAllShown(t *testing.T) {
 	if len(mock.Screens) != screens {
 		t.Error("redrew although everything was shown")
 	}
-	if got := mock.Texts[len(mock.Texts)-1]; !strings.HasPrefix(got, fmt.Sprintf("All %d stored messages are shown", total)) {
+	if got := mock.Texts[len(mock.Texts)-1]; !strings.HasPrefix(got, fmt.Sprintf("No older local messages (%d stored)", total)) {
 		t.Errorf("text %q", got)
 	}
 }

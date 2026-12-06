@@ -29,8 +29,7 @@ func cmdRead(sm *SessionManager, client *whatsmeow.Client, cmdName string, param
 		return
 	}
 
-	sm.markChatAsRead(receiver)
-	sm.uiHandler.PrintText("Marked chat as read")
+	sm.queueNetwork(func() { sm.markChatAsRead(receiver); sm.uiHandler.PrintText("Read receipt requested") })
 }
 
 // groupInfoTimeout bounds the /info group request.
@@ -78,24 +77,24 @@ func cmdInfo(sm *SessionManager, client *whatsmeow.Client, cmdName string, param
 		if name == "" {
 			name = "Unknown"
 		}
-		lines = append(lines, fmt.Sprintf("[::b]Contact: %s[-:-:-]", name))
-		lines = append(lines, fmt.Sprintf("  JID: %s", jid.String()))
+		lines = append(lines, fmt.Sprintf("[::b]Contact: %s[-:-:-]", DisplayText(name)))
+		lines = append(lines, fmt.Sprintf("  JID: %s", DisplayText(jid.String())))
 		if contact.FullName != "" {
-			lines = append(lines, fmt.Sprintf("  Full Name: %s", contact.FullName))
+			lines = append(lines, fmt.Sprintf("  Full Name: %s", DisplayText(contact.FullName)))
 		}
 		if contact.PushName != "" {
-			lines = append(lines, fmt.Sprintf("  Push Name: %s", contact.PushName))
+			lines = append(lines, fmt.Sprintf("  Push Name: %s", DisplayText(contact.PushName)))
 		}
 		if contact.BusinessName != "" {
-			lines = append(lines, fmt.Sprintf("  Business: %s", contact.BusinessName))
+			lines = append(lines, fmt.Sprintf("  Business: %s", DisplayText(contact.BusinessName)))
 		}
 
 		// Message count from local DB
-		msgs, msgErr := sm.db.GetMessages(receiver)
+		count, msgErr := sm.db.CountMessages(receiver)
 		if msgErr != nil {
 			lines = append(lines, fmt.Sprintf("  Messages stored: (error: %v)", msgErr))
 		} else {
-			lines = append(lines, fmt.Sprintf("  Messages stored: %d", len(msgs)))
+			lines = append(lines, fmt.Sprintf("  Messages stored: %d", count))
 		}
 
 		sm.uiHandler.PrintText(strings.Join(lines, "\n"))
@@ -118,14 +117,14 @@ func (sm *SessionManager) printGroupInfo(client *whatsmeow.Client, jid types.JID
 	}
 
 	var lines []string
-	lines = append(lines, fmt.Sprintf("[::b]Group: %s[-:-:-]", groupInfo.Name))
-	lines = append(lines, fmt.Sprintf("  JID: %s", jid.String()))
+	lines = append(lines, fmt.Sprintf("[::b]Group: %s[-:-:-]", DisplayText(groupInfo.Name)))
+	lines = append(lines, fmt.Sprintf("  JID: %s", DisplayText(jid.String())))
 	if groupInfo.Topic != "" {
-		lines = append(lines, fmt.Sprintf("  Topic: %s", groupInfo.Topic))
+		lines = append(lines, fmt.Sprintf("  Topic: %s", DisplayText(groupInfo.Topic)))
 	}
 	lines = append(lines, fmt.Sprintf("  Participants: %d", len(groupInfo.Participants)))
 	if groupInfo.OwnerJID != (types.JID{}) {
-		lines = append(lines, fmt.Sprintf("  Owner: %s", groupInfo.OwnerJID.String()))
+		lines = append(lines, fmt.Sprintf("  Owner: %s", DisplayText(groupInfo.OwnerJID.String())))
 	}
 	if !groupInfo.GroupCreated.IsZero() {
 		lines = append(lines, fmt.Sprintf("  Created: %s", groupInfo.GroupCreated.Format("2006-01-02 15:04")))
@@ -150,7 +149,7 @@ func cmdMore(sm *SessionManager, client *whatsmeow.Client, cmdName string, param
 		return
 	}
 	if anchor == 0 {
-		sm.uiHandler.PrintText(fmt.Sprintf("All %d stored messages are shown. Use /backlog to request older ones from WhatsApp.", total))
+		sm.uiHandler.PrintText(fmt.Sprintf("No older local messages (%d stored). Use /backlog for phone history or /latest to return.", total))
 		return
 	}
 
@@ -165,6 +164,7 @@ func cmdMore(sm *SessionManager, client *whatsmeow.Client, cmdName string, param
 		return // the user switched chats meanwhile
 	}
 	sm.viewAnchor = newAnchor
+	sm.browsingOlder = true
 	sm.mu.Unlock()
 
 	msgs := sm.getMessages(receiver)

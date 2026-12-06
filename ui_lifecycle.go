@@ -5,6 +5,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"maps"
 	"os"
 )
 
@@ -40,15 +41,22 @@ func requestQuit() {
 		}
 		go func() {
 			if target.SessionManager != nil {
-				if err := target.SessionManager.Shutdown(); err != nil {
-					// No raw database or protocol error is emitted during cleanup.
-					fmt.Fprintln(os.Stderr, "wa: local session cleanup failed; data retained where possible")
-				}
+				target.SessionManager.Stop()
 			}
 			target.uiMu.Lock()
 			target.uiClosing = true
 			target.uiMu.Unlock()
 			target.uiWork.Wait()
+			var drafts map[string]string
+			target.App.QueueUpdate(func() { saveDraft(); drafts = maps.Clone(target.Drafts) })
+			if target.SessionManager != nil {
+				if err := target.SessionManager.SaveDrafts(drafts); err != nil {
+					fmt.Fprintln(os.Stderr, "wa: draft snapshot could not be saved")
+				}
+				if err := target.SessionManager.Shutdown(); err != nil {
+					fmt.Fprintln(os.Stderr, "wa: local session cleanup failed")
+				}
+			}
 			cleanupClipboardFiles(target.ClipboardFiles)
 			target.App.QueueUpdate(func() { target.App.Stop() })
 		}()

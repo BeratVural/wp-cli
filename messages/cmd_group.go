@@ -28,15 +28,23 @@ func cmdCreate(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 		}
 
 		if client != nil {
-			resp, err := client.CreateGroup(sm.rootContext(), whatsmeow.ReqCreateGroup{
-				Name:         subject,
-				Participants: participants,
+			sm.queueNetwork(func() {
+				client := sm.getClient()
+				if client == nil {
+					return
+				}
+
+				resp, err := client.CreateGroup(sm.rootContext(), whatsmeow.ReqCreateGroup{
+					Name:         subject,
+					Participants: participants,
+				})
+				if err != nil {
+					sm.uiHandler.PrintError(fmt.Errorf("failed to create group: %v", err))
+				} else {
+					sm.uiHandler.PrintText("Group created: " + DisplayText(resp.JID.String()))
+				}
+
 			})
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to create group: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Group created: " + resp.JID.String())
-			}
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<phone1,phone2> <subject>")
@@ -56,12 +64,20 @@ func cmdSubject(sm *SessionManager, client *whatsmeow.Client, cmdName string, pa
 			return
 		}
 		if client != nil {
-			err := client.SetGroupName(sm.rootContext(), jid, subject)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to set subject: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Subject updated")
-			}
+			sm.queueNetwork(func() {
+				client := sm.getClient()
+				if client == nil {
+					return
+				}
+
+				err := client.SetGroupName(sm.rootContext(), jid, subject)
+				if err != nil {
+					sm.uiHandler.PrintError(fmt.Errorf("failed to set subject: %v", err))
+				} else {
+					sm.uiHandler.PrintText("Subject updated")
+				}
+
+			})
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<new subject>")
@@ -78,12 +94,20 @@ func cmdLeave(sm *SessionManager, client *whatsmeow.Client, cmdName string, para
 		return
 	}
 	if client != nil {
-		err := client.LeaveGroup(sm.rootContext(), jid)
-		if err != nil {
-			sm.uiHandler.PrintError(fmt.Errorf("failed to leave group: %v", err))
-		} else {
-			sm.uiHandler.PrintText("Left group")
-		}
+		sm.queueNetwork(func() {
+			client := sm.getClient()
+			if client == nil {
+				return
+			}
+
+			err := client.LeaveGroup(sm.rootContext(), jid)
+			if err != nil {
+				sm.uiHandler.PrintError(fmt.Errorf("failed to leave group: %v", err))
+			} else {
+				sm.uiHandler.PrintText("Left group")
+			}
+
+		})
 	}
 }
 
@@ -109,12 +133,20 @@ func cmdAdd(sm *SessionManager, client *whatsmeow.Client, cmdName string, params
 		}
 
 		if client != nil {
-			_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangeAdd)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to add participant: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Added " + user)
-			}
+			sm.queueNetwork(func() {
+				client := sm.getClient()
+				if client == nil {
+					return
+				}
+
+				_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangeAdd)
+				if err != nil {
+					sm.uiHandler.PrintError(fmt.Errorf("failed to add participant: %v", err))
+				} else {
+					sm.uiHandler.PrintText("Added " + DisplayText(user))
+				}
+
+			})
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<userid>")
@@ -142,12 +174,20 @@ func cmdRemove(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 		}
 
 		if client != nil {
-			_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangeRemove)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to remove participant: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Removed " + user)
-			}
+			sm.queueNetwork(func() {
+				client := sm.getClient()
+				if client == nil {
+					return
+				}
+
+				_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangeRemove)
+				if err != nil {
+					sm.uiHandler.PrintError(fmt.Errorf("failed to remove participant: %v", err))
+				} else {
+					sm.uiHandler.PrintText("Removed " + DisplayText(user))
+				}
+
+			})
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<userid>")
@@ -175,12 +215,20 @@ func cmdAdmin(sm *SessionManager, client *whatsmeow.Client, cmdName string, para
 		}
 
 		if client != nil {
-			_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangePromote)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to promote participant: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Promoted " + user)
-			}
+			sm.queueNetwork(func() {
+				client := sm.getClient()
+				if client == nil {
+					return
+				}
+
+				_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangePromote)
+				if err != nil {
+					sm.uiHandler.PrintError(fmt.Errorf("failed to promote participant: %v", err))
+				} else {
+					sm.uiHandler.PrintText("Promoted " + DisplayText(user))
+				}
+
+			})
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<userid>")
@@ -208,12 +256,20 @@ func cmdRemoveAdmin(sm *SessionManager, client *whatsmeow.Client, cmdName string
 		}
 
 		if client != nil {
-			_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangeDemote)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to demote participant: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Demoted " + user)
-			}
+			sm.queueNetwork(func() {
+				client := sm.getClient()
+				if client == nil {
+					return
+				}
+
+				_, err := client.UpdateGroupParticipants(sm.rootContext(), groupJID, []types.JID{participant}, whatsmeow.ParticipantChangeDemote)
+				if err != nil {
+					sm.uiHandler.PrintError(fmt.Errorf("failed to demote participant: %v", err))
+				} else {
+					sm.uiHandler.PrintText("Demoted " + DisplayText(user))
+				}
+
+			})
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<userid>")

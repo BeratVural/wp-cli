@@ -133,10 +133,10 @@ func TestLiveMessage_DuplicateAndFill(t *testing.T) {
 
 	storeText(eh, "L1", src, "hello")
 	storeText(eh, "L1", src, "hello")
-	if len(mock.Messages) != 1 {
-		t.Errorf("duplicate delivery shown %d times", len(mock.Messages))
+	if len(mock.Messages) != 0 || len(mock.Screens) != 1 || len(mock.Screens[0]) != 1 {
+		t.Errorf("duplicate delivery did not produce exactly one bounded snapshot")
 	}
-	if len(mock.Screens) != 0 {
+	if len(mock.Screens) != 1 {
 		t.Errorf("duplicate delivery redrew: %d", len(mock.Screens))
 	}
 	if c := sm.convByJID[chat.String()]; c == nil || c.Unread != 1 {
@@ -153,8 +153,8 @@ func TestLiveMessage_DuplicateAndFill(t *testing.T) {
 		Info:    types.MessageInfo{ID: "L2", MessageSource: src, Timestamp: time.Unix(100, 0)},
 		Message: wa,
 	})
-	if len(mock.Messages) != 1 || len(mock.Screens) != 1 {
-		t.Errorf("media fill: messages=%d screens=%d, want 1 and 1", len(mock.Messages), len(mock.Screens))
+	if len(mock.Messages) != 0 || len(mock.Screens) != 2 {
+		t.Errorf("media fill: messages=%d screens=%d, want 0 and 2", len(mock.Messages), len(mock.Screens))
 	}
 	if got, _, _ := sm.db.GetMessage("L2"); got.MediaKind != MediaKindDocument {
 		t.Errorf("live fill did not store media: %+v", got)

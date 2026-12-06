@@ -1,89 +1,75 @@
-# Test report
+# Validation and acceptance report
 
-Updated: 2026-12-06T17:23:09+00:00
+Updated: 2026-12-06T17:45:11+00:00
 
-**Table TR4: Daily messaging and clipboard evidence**
+The local Linux candidate is built and its automated checks pass. Real-account acceptance is **not run** and daily-driver readiness is not certified from synthetic tests. The host is Fedora 44 GNOME/Wayland x86_64; Ubuntu itself was not tested. The request allowed the current device as the initial target.
 
-| Check | Result | Evidence |
+**Table T1: Build and safety gates**
+
+| Gate | Result | Evidence |
 |---|---|---|
-| Test/race/vet/build | PASS | .tools/actions-test.log, .tools/actions-race.log, .tools/actions-vet.log, .tools/actions-build.log |
-| Outgoing reply context and persisted quote | PASS, fake sender only | TestReplyUsesQuotedContextAndPersists |
-| Incoming quotation through storage/history | PASS | TestIncomingReplySurvivesStorageAndHistoryReads |
-| Edit/reaction protocol construction and local updates | PASS, fake sender only | TestEditAndReactionUseProtocolBuilders |
-| Cross-chat and ownership rejection | PASS | TestMessageActionsRejectWrongChatAndForeignEdits |
-| Failed send/edit preserves draft/original | PASS | TestEditFailureKeepsOriginalAndSendRestoresDraft |
-| Monotonic receipts and reaction timestamps/removal | PASS | TestReceiptAndReactionScopesAndOrdering |
-| Bounded attachment reads; FIFO/directory rejection | PASS | TestAttachmentReadIsBoundedAndRejectsSpecialFiles |
-| Wayland text/image/file clipboard flow | PASS with fake helper programs only | clipboard_linux_test.go |
-| Reply keyboard UI, draft merge and literal path/message whitespace | PASS | ui_actions_test.go |
+| Upstream baseline go test ./... / build | PASS before local changes | Baseline 632eb2f; .tools/baseline-test.log and baseline-build.log |
+| go test ./... | PASS, four packages | docs/validation/final-test.log |
+| go test -race -count=1 -timeout=60s ./... | PASS, four packages | docs/validation/final-race.log |
+| go vet ./... | PASS, exit 0 | docs/validation/final-vet.log |
+| go build ./... and stripped Linux binary | PASS | docs/validation/final-build.log; dist/wa |
+| govulncheck -show verbose ./... | No affected symbols/imported packages; three module-only advisories | docs/validation/final-vuln.log |
+| SPDX and whitespace checks | PASS | .github/scripts/check-spdx.sh; git diff --check |
+| Secret/token pattern scan | No unexpected findings; one verified public protocol constant | docs/validation/final-secret-scan.json |
+| Install/uninstall on current candidate | PASS in temporary prefixes; existing commands and modified binaries refused | docs/validation/install-check.txt |
 
-A concurrent action test exposed separate :memory: databases when database/sql opened another connection. A single metadata connection now serializes writes and keeps injected stores consistent. The full race suite passes with the correction. No real protocol send or clipboard operation was performed. GNOME notifications, live receipts/presence, server edits/reactions and performance targets remain unverified.
+Module-only advisories are GO-2026-6866 and GO-2026-6860 in unused x/net html code, and GO-2026-5932 in unused x/crypto/openpgp. Dependency versions were preserved; no claim of universally vulnerability-free dependencies is made.
 
+**Table T2: Requirement-by-requirement evidence**
 
-Updated: 2026-12-06T13:10:12+00:00
-
-**Table TR3: CLI and lifecycle evidence**
-
-| Check | Result | Evidence |
+| Requirement | Current evidence | Result/limit |
 |---|---|---|
-| go test -race -count=1 -timeout=45s ./... | PASS | .tools/cli-race.log |
-| go test ./..., go vet ./..., go build ./... | PASS | .tools/cli-test.log, .tools/cli-vet.log, .tools/cli-build.log |
-| Synthetic stored-device persistence and retry reuse | PASS, no network | TestSessionReuseAndPersistenceWithoutNetwork |
-| Concurrent initialization | PASS, one client for 12 callers | TestConcurrentConnectionInitialization |
-| Outage preserves keys; failed remote logout preserves keys | PASS using a rejecting HTTP transport | lifecycle_test.go |
-| Confirmed device invalidation | PASS, fresh unpaired device created locally | TestConfirmedLogoutAllowsFreshPairingDevice |
-| Work draining, pairing cancellation, reset confirmation and symlink refusal | PASS | lifecycle_test.go |
-| Inspection commands and runtime status | PASS, no filesystem creation or account connection | cli_test.go |
-| Installer/uninstaller | PASS in temporary prefixes only; collisions and modified binaries refused | .tools/install-check.log |
-| Standalone doctor/status | PASS with synthetic XDG locations | dist/wa doctor, dist/wa status |
+| Source clone, upstream branch/history, license, attributions | git remotes/log; LICENSE files; UPSTREAM.md | Preserved; no publication |
+| Go/whatsmeow/tview/SQLite; one executable; prohibited stacks | go.mod unchanged; build metadata; source audit | Native Linux binary; no browser/backend/analytics runtime introduced |
+| QR, persistent keys, reconnect, outage, safe logout | qr_lifecycle_test.go, lifecycle_test.go, connection.go/account.go | Synthetic persistence/outage/cancellation pass; live login/unlink NOT RUN |
+| Stable single ownership and status | instance_linux_test.go, cli_test.go, status_linux.go | Duplicate process excluded; status needs live flock/owner and opens no account connection |
+| Responsive two-panel/single-panel layout and all listed visual fields | ui_workspace_test.go, ui_actions_test.go, UI sources | Resize, quote, status and keyboard tests pass with simulation screen |
+| Tab/Shift+Tab, arrows, Enter, multiline alternative, Ctrl+K/F/U/R/N/L/G/Q and Esc | globalKeys/LoadShortcuts, ui_workspace_test.go, real PTY benchmark | Verified offline; Ctrl+J substitutes for terminals without distinct Shift+Enter |
+| Typed letters stay in composer | TestKeyboardNavigationAndTyping; scoped message bindings | PASS |
+| Direct/group text, history and search | retained upstream handlers and tests; storage tests | Synthetic/local PASS; real server messages NOT RUN |
+| Reply/edit/delete/reactions/copy | actions_test.go, revoke/edit/delete tests, ui_actions_test.go, clipboard tests | Synthetic wire/authorization/state PASS; server acceptance NOT RUN |
+| Delivery/read, typing/sync, Unicode/Turkish | activity.go, scoped monotonic receipt tests, Unicode UI/clipboard tests | Local handling PASS; live presence/receipt behavior NOT RUN; group receipt is any-recipient |
+| Draft preservation | chat-switch/failure tests; TestDraftSnapshotSurvivesRestartAndClearsDiscardedText | Clean-exit/restart text preservation PASS; no abrupt-kill autosave guarantee |
+| Images/video/documents/audio, file-path upload and optional downloads | retained media handlers and existing media/storage tests | Synthetic/local PASS; real transfer NOT RUN |
+| Voice playback/system opening | audio allowed by explicit download/open path; opener tests | Uses system application; no embedded player and no automatic execution |
+| Wayland text/PNG/file clipboard | clipboard_linux_test.go and GNOME copied-file test, fixed helper arguments | PASS with fake helpers; no real clipboard content accessed |
+| XDG paths, 0700/0600, crash-recovery sidecars | config/private_test.go, paths_test.go, lifecycle tests | PASS with isolated paths; legacy data not migrated |
+| GNOME D-Bus notifications and preview privacy | notification integration log; privacy/markup unit test | Actual host D-Bus accepted one synthetic notification; no account data used |
+| Background/systemd evaluation | ARCHITECTURE.md | Foreground/tmux decision; daemon not needed; no service file/activation |
+| wa/login/logout/status/version/doctor/config/help; collision safety | cli_test.go; PTY and installer checks | Local PASS; login/logout account path needs live approval |
+| Terminal controls and markup, path/command injection, media safety | sanitization/path/media/action tests; TestSearchOutputDoesNotInterpretRemoteMarkup | PASS for exercised negative cases; no shell interpolation |
+| No key/phone/message logging, telemetry or crash upload | Noop protocol logger; generic cleanup/notification errors; source/token audit | No protocol logging or reporting service; TUI intentionally displays selected content |
+| At-rest/Secret Service/SQLCipher assessment | SECURITY.md primary-source assessment | Plaintext explicitly disclosed; no custom crypto or untested migration |
+| Unofficial-client/account risk | SECURITY.md official WhatsApp references | Documented; no evasion mechanism |
+| CPU/RSS/startup/keyboard/search measurement | BENCHMARK.md and raw PTY/Go results | Offline target observations recorded; connected/transfer phases NOT MEASURED |
+| Cache/goroutine/DB lock/shutdown review | 2,000-message view bound; bounded network/notification workers; one metadata connection; tracked work/drain tests | Limits implemented; extreme burst/initial-sync profiling not claimed |
+| Database integrity and session persistence | TestDraftSnapshotSurvivesRestartAndClearsDiscardedText, lifecycle persistence test | PRAGMA integrity_check = ok on synthetic restarted store |
+| Safe terminal/process close | Synthetic event-loop test; 13 real PTY Ctrl+Q exits and one SIGTERM exit | PASS, exit 0, no account connection |
+| Deliverables | README, ARCHITECTURE, SECURITY, TEST-REPORT, BENCHMARK, UPSTREAM, examples/wa.config, scripts/install.sh/uninstall.sh, dist/wa and SHA256SUMS | Present; no non-working optional service file |
 
-The device keys in persistence tests are freshly generated synthetic fixtures. A custom HTTP transport rejects every network attempt before it leaves the process. No real account, message or existing user database is used. These tests establish local persistence and lifecycle behavior; they do not establish successful authentication or server unlinking.
+All test fixtures and XDG homes are temporary or under ignored .tools/. Fake HTTP senders/transports prevent account traffic in protocol tests. Fake wl-copy/wl-paste executables prevent real clipboard access. The desktop integration check used only a synthetic notification. Install tests never modified the real user prefix.
 
-The current Linux binary is dist/wa, built with trimpath and stripped debug symbols. Installation was not performed into the user's real prefix, and no service was enabled. Performance remains unmeasured.
+## Reproduce
 
+```sh
+GOTOOLCHAIN=local GOPATH=$PWD/.tools/gopath GOCACHE=$PWD/.tools/cache \
+  XDG_CONFIG_HOME=$PWD/.tools/test-xdg/config XDG_DATA_HOME=$PWD/.tools/test-xdg/data \
+  XDG_CACHE_HOME=$PWD/.tools/test-xdg/cache .tools/go/bin/go test -race ./...
+```
 
-Updated: 2026-12-06T12:50:02+00:00
+Use a normal installed Go for equivalent commands if available. Default tests skip TestDesktopNotificationIntegration; WA_TEST_DBUS=1 explicitly opts into that separate local desktop check. No automated test pairs a real account.
 
-**Table TR2: UI foundation evidence**
+## Live acceptance requiring owner approval
 
-| Check | Result | Evidence |
-|---|---|---|
-| UI go test ./... | PASS, four packages | .tools/ui-test.log, .tools/ui-race.log |
-| UI race tests | PASS including full synthetic application loop | .tools/ui-race.log |
-| UI go vet ./... and build | PASS | .tools/ui-vet.log, .tools/ui-build.log |
-| Resize | PASS at 120x32, 60x18, 30x8, 12x3, 1x1, 100x24 | TestResponsiveWorkspace |
-| Keyboard | PASS, Tab/Shift+Tab, Enter opens, arrows do not open, typed letters do not dispatch | TestKeyboardNavigationAndTyping |
-| Draft/multiline/Unicode | PASS, switching, search, newline payload, Turkish and emoji | TestDraftsAndMultiline, TestSidebarSearchPreservesDraft |
-| Full command queue | PASS, no UI blocking or discarded input | TestFullQueuePreservesInput |
-| TUI shutdown | PASS with simulation screen, no WhatsApp manager started | TestSyntheticApplicationLifecycle |
+1. Start wa login and scan the linked-device QR yourself; confirm pairing and cached history. Restart and verify session reuse without unnecessary QR pairing.
+2. Send one explicitly approved self-test text, multiline reply, edit, reaction and revoke; verify the phone and terminal agree.
+3. Exercise a direct chat and a group, receipts/typing, inbound/outbound image/video/document and voice download/open. Verify clipboard staging before pressing Enter.
+4. Interrupt and restore connectivity, then verify reconnection without losing keys or drafts; measure connected idle separately.
+5. Confirm server unlinking with wa logout and that no account remains linked on the phone.
 
-Text snapshots are in `.tools/ui-snapshots.log`. This verifies rendering and event handling in tcell's simulation backend, not GNOME terminal or a real WhatsApp session. A first lifecycle test found a race caused by the test calling tview.Stop twice concurrently; cleanup now waits for the single queued stop to complete. The final race run passes.
-
-
-Updated: 2026-12-06T12:39:27+00:00
-
-This is an interim report, not daily-driver acceptance.
-
-**Table TR1: Initial evidence**
-
-| Check | Result | Evidence |
-|---|---|---|
-| Upstream go test ./... | PASS, four packages | .tools/baseline-test.log |
-| Upstream build | PASS | .tools/baseline-build.log, .tools/baseline-wa |
-| Security changes race tests | PASS, four packages | .tools/security-race.log |
-| Security changes go vet | PASS | .tools/security-vet.log |
-| Dependency scan | PASS at symbol and imported-package levels; three module-only advisories | .tools/security-vuln.log |
-| Linux binary | PASS, Linux x86_64, CGO | dist/wa |
-| Real-account tests | NOT RUN, no approval requested or granted | no account accessed |
-| Ubuntu integration | NOT RUN, host is Fedora | /etc/os-release |
-| Performance targets | NOT MEASURED | no claim made |
-
-Added negative tests cover file/symlink permissions and preservation, malformed config preservation, duplicate-instance exclusion and release, ESC/CSI/OSC/C1 and directional control removal, Turkish/emoji preservation, tview tag and region injection, and closed/cancelled/timed-out QR channels. Existing upstream test coverage remains in place.
-
-All subsequent checks set XDG_CONFIG_HOME, XDG_DATA_HOME and XDG_CACHE_HOME to `.tools/test-xdg/` so they do not access personal app storage. The initial upstream test called only its path helper, not session initialization. A local fix now isolates that helper test too.
-
-Remaining acceptance work includes resize/navigation, session persistence, outage simulations beyond QR cancellation, integrity, safe shutdown under load, CPU/RSS and latency benchmarks, and explicitly authorized live testing.
-
-Next action: finish the pending checks and continue the two development phases.
-
-Dependency details: GO-2026-6866 and GO-2026-6860 affect the unused html code in x/net v0.61.0; GO-2026-5932 affects the unused openpgp package in x/crypto v0.58.0. No vulnerable symbols or imported packages were reported. Versions are retained because these code paths are absent; rerun the scan when imports or dependencies change. Full output: `.tools/security-vuln-verbose.log`.
+These steps were not run and are not marked successful. Section 10 of the original request requires explicit approval for real pairing and messages. The concrete candidate, test evidence and installation commands are ready for that final decision.

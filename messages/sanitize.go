@@ -3,6 +3,7 @@
 package messages
 
 import (
+	"github.com/rivo/tview"
 	"regexp"
 	"strings"
 	"unicode"
@@ -31,3 +32,6 @@ func SafeText(text string) string {
 func SafeLabel(text string) string {
 	return strings.NewReplacer("\n", " ", "\t", " ").Replace(SafeText(text))
 }
+
+// DisplayText escapes untrusted values embedded in the existing TUI status markup.
+func DisplayText(text string) string { return tview.Escape(SafeText(text)) }

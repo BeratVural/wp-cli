@@ -1,100 +1,41 @@
-# Security
+# Security and privacy
 
-Updated: 2026-12-06T17:23:09+00:00
+Updated: 2026-12-06T17:45:11+00:00
 
-## Message actions and clipboard controls
+This is an unofficial personal linked-device client. The candidate's automated work used synthetic messages/devices only. No personal WhatsApp account, session, clipboard content or message history was used as a fixture.
 
-Reply/edit/react targets must exist in the currently open chat. Edits additionally require an owned, non-revoked text message. Local text/reaction changes occur only after a successful protocol response; send failure preserves message text as a draft. Incoming receipt and reaction updates are scoped to the target chat, and delivery status never regresses. Reactions retain removal timestamps so an older update cannot resurrect them.
+**Table S1: Controls and limits**
 
-Wayland text clipboard operations and attachment staging execute fixed helper programs without a shell. Clipboard output is bounded to 16 MiB for PNG images and smaller limits for text URI metadata, with a three-second helper timeout. File URIs must point to exactly one local regular file. PNG staging uses private cache files; copying a file does not upload or execute it. The staged path is shown and the user presses Enter before sending. Upload reads validate the opened handle and stop at 100 MiB, including when a file grows.
+| Area | Implemented control | Limit |
+|---|---|---|
+| Account ownership | Lifetime flock; second TUI/login/logout refuses the same session | Unmodified upstream binaries do not honor this lock and must not share the data concurrently |
+| Local permissions | 0700 app directories, 0600 config/databases and existing SQLite sidecars; startup umask 0077 | Same-user compromise/root access is outside this file-permission boundary |
+| Filesystem safety | Reject symlink app directories/files where private data is opened; URI-escape SQLite paths; sanitize sender download names and confine media paths | XDG parent directories are user-controlled; do not point them at untrusted storage |
+| Display safety | Remove terminal controls and directional overrides; escape message, quote, sender, search, contact/group-info and path/status markup | Explicit external viewers are separate applications |
+| Protocol logging | Noop logger even with legacy --debug | The TUI deliberately displays selected account content to its user |
+| Reports | No telemetry, analytics, crash uploader or external backend | An ordinary OS/runtime failure is not a managed crash-report service |
+| Mutating message actions | Same-chat target validation; own-text edits; existing revoke authorization; only update local edit/reaction after protocol success | Server acceptance and policy limits require live verification |
+| Credential lifecycle | Transport failure retains keys; explicit logout uses whatsmeow.Logout; reset waits for closure and requires confirm | Reset is local deletion, not a substitute for remote unlinking |
+| Media opening | User action required; extension allowlist; no shell; bounded regular-file attachment reads | A vulnerable system viewer or misleading allowed extension remains possible |
+| Clipboard | Fixed wl-copy/wl-paste arguments, three-second timeouts, bounded output, local file URI validation, private PNG staging and explicit Enter to upload | Clipboard ownership follows normal Wayland behavior; no real clipboard was tested |
+| Notifications | Disabled by default; previews separately off; HTML/control escaping and bounded text; D-Bus timeout | Enabling previews exposes content on the desktop by design |
+| Drafts | Atomic SQLite snapshot on clean shutdown after failed-send callbacks drain | Abrupt kill/power loss is not autosaved; reply-target selection itself is kept in memory |
+| Packaging | Existing wa commands/destinations refused; uninstall checks receipt/hash and retains user data | No automatic in-place upgrade or removal of a modified binary |
 
-online_presence defaults true to receive typing events and can be disabled. No real clipboard, account or message was read by automated tests: fake helper executables and temporary fixtures were used.
+## At-rest encryption assessment
 
+The shipped keys, history and drafts are **not encrypted at rest**. File permissions do not provide encryption. No custom cryptography or misleading PRAGMA-key option was added.
 
-Updated: 2026-12-06T13:10:12+00:00
+SQLCipher is a specialized SQLite build that encrypts database pages, including journal content. A reliable integration would require a compatible Go driver/build, key delivery on every connection, both metadata and whatsmeow store coverage, and tested export/migration and recovery. An existing plaintext database cannot be converted merely by setting PRAGMA key; SQLCipher documents creating an encrypted database and exporting into it. [SQLCipher design](https://www.zetetic.net/sqlcipher/design/), [plaintext migration](https://www.zetetic.net/sqlcipher/encrypting-plaintext-databases/).
 
-## Current local controls
+GNOME's Secret Service can hold a database key in the user's login-session secret store, with lock/unlock prompting. It does not itself encrypt arbitrary SQLite files. Combining it with SQLCipher is a feasible design direction, but no keyring or database migration was performed or claimed tested. Retaining the known plaintext storage is the selected, explicitly disclosed option until an integrated encryption path is reliable and recoverable. [Secret Service API](https://specifications.freedesktop.org/secret-service/latest/description.html).
 
-Help, version, config, doctor and status do not create files, change modes, open databases or contact WhatsApp. Mutating commands hold the session lock. Status snapshots exclude phone numbers, account IDs, message text and keys; the reader verifies the live lock and ownership token before showing a prior event. Files are opened without following symlinks, bounded in size and published through atomic rename.
+## WhatsApp policy and account risk
 
-New state uses XDG_DATA_HOME with private modes. Legacy state is retained in place. Network failure does not delete session keys. Explicit logout sends the protocol unlink request and retains local message history; failure is reported. Confirmed server invalidation is distinct from a transient transport error. `/reset confirm` deletes only known session/history files after work and stores are closed; it does not unlink the phone-side device and does not remove config or media.
+WhatsApp states that linking an account through an unofficial app violates its terms, is unsupported, and may result in temporary/permanent bans or linked-device restrictions. This client is unofficial even when used personally. There is no claimed exemption, guaranteed account safety or restriction-bypass mechanism. [Official unofficial-app guidance](https://faq.whatsapp.com/1217634902127718), [Terms of Service](https://www.whatsapp.com/legal/terms-of-service?_nospa=true&lang=en).
 
-The user installer refuses an existing wa command or destination. The uninstaller checks an installation receipt and refuses a modified binary or symlink. It retains account data and downloads. No system package, service or remote repository was installed, enabled or published. SQLite remains unencrypted; Secret Service/SQLCipher evaluation is still pending.
+## Verification
 
+Race, test, vet, build, sanitization, path, action-authorization, persistence and shutdown checks pass. A synthetic notification was accepted by the host desktop's D-Bus service. Dependency scanning reports no reachable or imported-package vulnerabilities and three advisories in unused module packages; details are retained in docs/validation/final-vuln.log. Secret scanning found no unexpected token/key pattern; one API-key-shaped binary constant was verified byte-for-byte in whatsmeow's public protocol dictionary, not a private credential. This scan is evidence, not a proof that every possible secret format is absent.
 
-Updated: 2026-12-06T12:39:27+00:00
-
-## Local branch security status
-
-The local Linux branch now provisions the app directory with 0700 and the config/databases with 0600. Startup umask 0077 protects SQLite sidecars. Symlink files and symlink app directories are rejected. A lifetime instance lock prevents concurrent session ownership within this client. It does not coordinate with unmodified upstream binaries, which must not run against the same data.
-
-Protocol logging is disabled, including with --debug. Incoming message text, table names and chat titles have terminal controls removed and tview markup escaped; errors have the same treatment. Notification previews are opt-in via notification_preview, false by default. These controls do not provide encryption at rest: SQLite message history and device keys are still plaintext. No custom encryption has been introduced. GNOME Secret Service and SQLCipher evaluation remains open.
-
-This branch's authoritative verification is TEST-REPORT.md; historical release claims below refer to upstream only. No personal WhatsApp account, session or message was used.
-
-
-Threat notes, controls and reporting for WhatsCLI. Rationale for each control is in the maintainers' private decision log (D9, D14, D15, D17); open hardening work is in [ROADMAP.md](ROADMAP.md) §3.2.
-
-_Last updated: 2026-10-31T18:03:42+00:00 (edit authorisation row)_
-
-## 1. What is trusted and what is not
-
-WhatsCLI is a linked device of one WhatsApp account. Everything that arrives from other people is untrusted: message text, file names, mime types, media, URLs and protocol messages such as revokes. End-to-end encryption protects content in transit; it does not validate what a sender claims inside a message.
-
-**Table SE1: Threats and controls**
-
-| Threat | Control | Where | Tests |
-|---|---|---|---|
-| Spoofed incoming revoke blanks someone else's stored message (any contact could, before the fix) | A revoke applies only if the stored message is in the same chat and the revoker is one of our own devices, the original sender (devices ignored, LID and phone number equal when mapped), or a current group admin confirmed with `GetGroupInfo` (15 s timeout, errors mean not admin). Otherwise ignored silently. The SQL update is also scoped `WHERE id = ? AND chat_id = ?` | `messages/revoke_incoming.go`, `messages/storage.go` `MarkMessageRevoked`, `messages/event_handler.go` | `revoke_incoming_test.go` (cross-chat spoof, 12 rule cases, LID, admin), `TestMarkMessageRevoked_ScopedToChat` |
-| Sender-chosen file runs when opened (Windows opener runs `.exe`, `.bat`, `.lnk`) | `open` hands only allowlisted extensions to the system opener: images, video, audio, `.pdf`, `.txt`. Other types are saved and the path printed with a note. Judged on the final on-disk extension, case-insensitive, so `a.pdf.exe` is refused | `messages/media.go` `safeToOpen`, `messages/cmd_message.go` `deliverDownload` | `media_safety_test.go` (13 allowed, 32 refused, open gate) |
-| Path traversal and unsafe names from the sender (`../..`, `..\..`, NTFS streams, `CON`, `NUL`) | `sanitizeFileName`: NUL removed, `\` treated as `/`, `path.Base`, `<>:"|?*` and control characters become `_`, trailing dots and spaces trimmed, reserved device names prefixed `_`, empty rejected (falls back to message ID plus mime extension). `safeJoin` confirms containment with `filepath.Rel`. Existing non-regular files are never overwritten. Files are written to a mode 0600 temp file and renamed | `messages/media.go`, `messages/cmd_message.go` `downloadMedia` | `media_test.go`, `media_safety_test.go` |
-| A repeat download reuses a recorded path that now points elsewhere | `messages.local_path` is reused only if `ResolveFileWithin` places it directly in the target folder as a regular file that is not a symlink; otherwise the normal sanitised download runs. Revoke clears `local_path` | `messages/cmd_message.go` `reusableLocalPath`, `messages/storage.go` | `local_path_test.go` |
-| Startup sweep deletes files it does not own | Only regular files named exactly `.whatscli-<digits>.part`, directly in the configured download and preview folders, are removed; symlinks, directories, other names and subfolders are left alone; the entry is re-checked with `Lstat` before removal | `messages/partfiles.go` | `partfiles_test.go` |
-| `show` renders a file outside the download or preview directory | `ResolveFileWithin`: file and directories are absolute and symlink-resolved; containment by `filepath.Rel`; sibling directories (`Downloads2`), `..`, the directory itself and blank config values are rejected | `messages/pathcheck.go`, `ui_render.go` `renderImage` | `TestResolveFileWithin` (13 cases) |
-| Malicious link opened by `/url` | Only the first `http` or `https` URL with a host; trailing punctuation trimmed. The opener is exec'd without a shell (Linux, macOS) or through `rundll32` (Windows) | `messages/media.go` `firstURL`, `messages/cmd_message.go` `cmdURL`, `ui_opener.go` `openerCommand` | `TestFirstURL`, `TestCmdURL` |
-| Spoofed edit rewrites someone else's message | An edit applies only in the original message's chat and only from its sender (our own devices for our messages); revoked messages are never edited | `messages/edit_incoming.go` `editAllowed`, `storage.go` `UpdateMessageText` | `TestIncomingEdit_Refused` |
-| SQL injection | All user data uses placeholders; `addColumnIfMissing` builds SQL only from compile-time constants; search escapes `LIKE` wildcards | `messages/storage.go` | `storage_test.go` |
-| Clipboard backend panics | `recover` around read and write; error shown, no crash | `ui_keybindings.go` | manual (TESTING.md step 11) |
-| Release pipeline abuse | Top-level `permissions: contents: read`; only the release job has `contents: write`; `GITHUB_TOKEN` only, no other secrets; tag input passed through `env` and validated by regex, never interpolated into scripts; `persist-credentials: false`; every action pinned to a commit SHA, bumped by Dependabot weekly (`.github/dependabot.yml`) | `.github/workflows/release.yml`, `.github/workflows/ci.yml` | ran on real tags `v1.4.0` to `v1.6.0` and their `-rc1` pre-releases |
-
-## 2. Known limits
-
-- The open allowlist judges the extension only; a viewer exploit in a PDF or image is still possible, as in any client (ROADMAP row 20).
-- Each revoke by a non-sender in a group costs one group info request; a non-admin can trigger them (row 18).
-- A revoke that arrives before its target is ignored (row 19). A revoke overwrites the stored text and media data and cannot be undone (row 22).
-- `show` runs the external viewer named in `show_command` with the file path. The command comes from the user's own config, not from senders.
-- Actions are pinned to commit SHAs; a Dependabot pull request that changes a SHA needs the same review as any other change to the workflows.
-- The startup sweep has no age threshold. The local instance lock prevents a second instance of this binary; do not run an unmodified upstream binary on the same data.
-- `contact_id` is stored in the form received; do not treat it as a stable identity across phone-number and LID forms (row 21).
-
-## 3. Secrets and local data
-
-- The repository holds no API keys, tokens or secrets. WhatsCLI has no backend of its own and calls no third-party API. Before every release, scan the repository and built binaries for key patterns (`AIza`, `sk-`, `ghp_`, `xox`, `eyJ`, `BEGIN PRIVATE KEY`, webhook URLs). Binaries are built with `-trimpath -ldflags "-s -w"`; no source maps or databases are shipped. Known false positive (checked 2026-10-31T07:03:48+00:00): one `AIza...` string in every binary comes from whatsmeow's WhatsApp protocol token dictionary (`binary/token/token.go`), not from this project; it is public and cannot be removed without breaking the protocol.
-- `~/.config/whatscli/session.db` holds the linked-device keys. Anyone who can read it can act as this linked device until it is unlinked from the phone (Settings, Linked Devices). The upstream baseline did not set file permissions; this local branch now enforces private modes at startup. Keep the directory private and out of backups and sync folders you do not control.
-- `session_meta.db` holds your message history in plain text. Same advice.
-- `whatscli --debug` is retained as a legacy flag; protocol logging is disabled in this local branch.
-- Never commit `~/.config/whatscli`, `*.db`, `session.gob`, screenshots of chats, or `.env` files. `.gitignore` covers the binaries (`whatscli`, `whatscli.exe`), `dist/`, `release-assets/`, `aur-out/`, `.DS_Store` and the maintainers' local decision log only; add entries if you create other local files.
-- The dev machine's session was never used by automated work; live checks use a non-production number (TESTING.md).
-
-## 4. Authentication
-
-WhatsApp login is a QR scan from the phone (linked device). There are no passwords or tokens stored by this project beyond the whatsmeow session in `session.db`. `/logout` deletes the session data; unlink the device from the phone as well if the machine is lost.
-
-## 5. Reporting a vulnerability
-
-Do not post exploit details in a public issue.
-
-1. Preferred: GitHub private vulnerability reporting on `PalWorks/whatscli` (Security tab, Report a vulnerability). Enabled 2026-10-30T19:50:43+00:00.
-2. Otherwise: email support@palworks.ai.
-
-Include the version (`/help` shows it), the operating system, what you did, what happened, and what you expected. There is no bounty and no fixed response time; the project is maintained by one owner.
-
-Vulnerabilities in whatsmeow, tview or other dependencies should be reported to those projects; tell this repository's owner so the dependency can be bumped.
-
-## 6. Checklist for changes touching these areas
-
-- Any new use of data from a sender (names, mime types, text, protocol messages) needs sanitising or authorisation and a negative test.
-- Anything that starts another program needs an allowlist or a validated argument, no shell, and an error path that is shown to the user.
-- Any new file write: confine to a configured directory, use temp then rename, never overwrite non-regular files.
-- Any new CI job: least permissions, no new secrets without owner approval, no untrusted input in `run:` scripts.
-- Run `go vet ./...` and `go test -race -count=1 ./...`, then the secret scan above.
+Account pairing, live send/receive and remote unlink tests require explicit owner approval. Installation into the real user prefix, system package installation and service activation were not performed. Next action: live acceptance only if authorized.

@@ -1,5 +1,10 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T17:45:11+00:00
+
+Current hardening: Stop cancels/drains while keeping SQLite open; normal TUI quit then drains UI callbacks, snapshots drafts, and calls Shutdown to close stores. Do not close metadata before draft/failure callbacks finish. Visible histories are bounded at 2,000; /more browses older ranges and /latest returns. DisplayText escapes untrusted values in existing status markup. Notifications use a bounded direct D-Bus worker with privacy formatting. --offline never starts an account automatically and is the only process mode used by the PTY benchmark. Live acceptance is still gated by the owner's explicit approval.
+
+
 Updated: 2026-12-06T17:23:09+00:00
 
 ## Daily messaging implementation

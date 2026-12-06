@@ -27,9 +27,10 @@ func init() {
 		"clipboard": func(sm *SessionManager, _ *whatsmeow.Client, _ string, _ []string) {
 			sm.uiHandler.ClipboardAttachment()
 		},
-		"more": cmdMore,
-		"info": cmdInfo,
-		"read": cmdRead,
+		"more":   cmdMore,
+		"latest": cmdLatest,
+		"info":   cmdInfo,
+		"read":   cmdRead,
 
 		// Connection commands (cmd_connection.go)
 		"login":      cmdLogin,

@@ -194,7 +194,7 @@ func (sm *SessionManager) storeSentMedia(client *whatsmeow.Client, chatID string
 	isCurrent := sm.currentReceiver == chatID
 	sm.mu.RUnlock()
 	if isCurrent {
-		sm.uiHandler.NewMessage(newMsg)
+		sm.uiHandler.NewScreen(sm.getMessages(chatID))
 	}
 }
 

@@ -35,12 +35,12 @@ func cmdSearch(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 		return
 	}
 	if len(results) == 0 {
-		sm.uiHandler.PrintText(fmt.Sprintf("No messages found matching '%s'", keyword))
+		sm.uiHandler.PrintText(fmt.Sprintf("No messages found matching '%s'", DisplayText(keyword)))
 		return
 	}
 
 	var lines []string
-	lines = append(lines, fmt.Sprintf("[::b]Search results for '%s' (%d found):[-:-:-]", keyword, len(results)))
+	lines = append(lines, fmt.Sprintf("[::b]Search results for '%s' (%d found):[-:-:-]", DisplayText(keyword), len(results)))
 	for _, msg := range results {
 		ts := time.Unix(int64(msg.Timestamp), 0).Format("01/02 15:04")
 		sender := msg.ContactShort
@@ -57,7 +57,7 @@ func cmdSearch(sm *SessionManager, client *whatsmeow.Client, cmdName string, par
 			text = string([]rune(text)[:100]) + "…"
 		}
 
-		lines = append(lines, fmt.Sprintf("  [%s] %s: %s", ts, sender, text))
+		lines = append(lines, fmt.Sprintf("  [%s] %s: %s", ts, DisplayText(sender), DisplayText(text)))
 	}
 
 	sm.uiHandler.PrintText(strings.Join(lines, "\n"))
@@ -108,14 +108,14 @@ func cmdSearchContact(sm *SessionManager, client *whatsmeow.Client, cmdName stri
 	}
 
 	if len(matches) == 0 {
-		sm.uiHandler.PrintText(fmt.Sprintf("No contacts found matching '%s'", strings.Join(params, " ")))
+		sm.uiHandler.PrintText(fmt.Sprintf("No contacts found matching '%s'", DisplayText(strings.Join(params, " "))))
 		return
 	}
 
 	var lines []string
-	lines = append(lines, fmt.Sprintf("[::b]Contacts matching '%s' (%d found):[-:-:-]", strings.Join(params, " "), len(matches)))
+	lines = append(lines, fmt.Sprintf("[::b]Contacts matching '%s' (%d found):[-:-:-]", DisplayText(strings.Join(params, " ")), len(matches)))
 	for _, m := range matches {
-		lines = append(lines, fmt.Sprintf("  %s — %s", m.name, m.jid))
+		lines = append(lines, fmt.Sprintf("  %s — %s", DisplayText(m.name), DisplayText(m.jid)))
 	}
 	lines = append(lines, "")
 	lines = append(lines, "Use /select <jid> to open a chat")

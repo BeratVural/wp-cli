@@ -11,12 +11,14 @@ package messages
 
 import (
 	"fmt"
+	"go.mau.fi/whatsmeow"
 	"math"
 )
 
 const (
-	chatPageSize = 200 // messages shown when a chat is opened
-	morePageSize = 200 // older messages added by /more
+	maxDisplayMessages = 2000
+	chatPageSize       = 200 // messages shown when a chat is opened
+	morePageSize       = 200 // older messages added by /more
 )
 
 // pageAnchor returns the timestamp of the n-th stored message older than
@@ -43,4 +45,13 @@ func (sm *SessionManager) lowerViewAnchor(chat string, ts uint64) {
 		sm.viewAnchor = ts
 	}
 	sm.mu.Unlock()
+}
+
+func cmdLatest(sm *SessionManager, _ *whatsmeow.Client, _ string, _ []string) {
+	sm.mu.RLock()
+	chat := sm.currentReceiver
+	sm.mu.RUnlock()
+	if chat != "" {
+		sm.setCurrentReceiver(chat)
+	}
 }

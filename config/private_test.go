@@ -93,3 +93,22 @@ func TestPrivateFileRejectsSymlinkAndDirectory(t *testing.T) {
 		t.Fatal("accepted symlink directory")
 	}
 }
+
+func TestExistingSQLiteSidecarsBecomePrivate(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "session.db")
+	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
+		if err := os.WriteFile(path+suffix, []byte("synthetic"), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := PrivateSQLiteFile(path); err != nil {
+		t.Fatal(err)
+	}
+	for _, suffix := range []string{"", "-wal", "-shm", "-journal"} {
+		info, err := os.Stat(path + suffix)
+		if err != nil || info.Mode().Perm() != 0600 {
+			t.Fatalf("sidecar mode: %v %v", info, err)
+		}
+	}
+}

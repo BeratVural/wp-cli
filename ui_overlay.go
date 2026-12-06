@@ -253,7 +253,7 @@ func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
 
 // statusText is the left part of the top bar.
 func statusText(connected bool) string {
-	state := "[" + config.Config.Colors.UnreadCount + "]offline[-]"
+	state := "[yellow]offline[-]"
 	if connected {
 		state = "[" + config.Config.Colors.Positive + "]online[-]"
 	}

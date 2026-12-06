@@ -52,3 +52,22 @@ func PrivateDirectory(dir string) error {
 	}
 	return os.Chmod(dir, 0700)
 }
+
+// PrivateSQLiteFile also tightens existing crash-recovery sidecars before the
+// SQLite library opens them. Missing sidecars are not created speculatively.
+func PrivateSQLiteFile(path string) error {
+	if err := PrivateFile(path); err != nil {
+		return err
+	}
+	for _, suffix := range []string{"-wal", "-shm", "-journal"} {
+		if _, err := os.Lstat(path + suffix); os.IsNotExist(err) {
+			continue
+		} else if err != nil {
+			return err
+		}
+		if err := PrivateFile(path + suffix); err != nil {
+			return err
+		}
+	}
+	return nil
+}
