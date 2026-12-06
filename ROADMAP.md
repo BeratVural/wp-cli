@@ -1,5 +1,9 @@
 # Two-phase delivery status
 
+Updated: 2026-12-06T20:30:59+00:00
+
+Local signed APT/RPM install-by-name acceptance is complete for Ubuntu 24.04/Fedora 44. The owner-authorized publisher is ready; no further permission is needed for the stated public GitHub repository. Live account checks remain separate.
+
 Updated: 2026-12-06T20:28:06+00:00
 
 Owner-authorized GitHub distribution follow-up: signed APT and RPM staging, HTTPS client setup and publication tooling are implemented for BeratVural/wp-cli. Publication and live repository install checks are the remaining distribution acceptance steps. No paid infrastructure is configured.

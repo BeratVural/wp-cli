@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T20:30:59+00:00
+
+Verified installing wp-cli by package name through signed APT and DNF metadata in disposable Ubuntu/Fedora containers. Scoped repository trust remains enabled throughout. Fedora setup explicitly accepts its already fingerprint-verified metadata key during cache initialization.
+
 Updated: 2026-12-06T20:28:06+00:00
 
 Added signed GitHub Pages APT/RPM repositories, client setup files, pinned signing fingerprint and repository package restrictions. RPMs and repository metadata are signed; release checksums are signed too. Added an explicit GitHub publisher and version file; preserved upstream while gating its legacy release workflow. Public distribution is now owner-authorized.

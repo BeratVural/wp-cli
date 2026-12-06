@@ -1,5 +1,9 @@
 # AGENTS.md: WhatsCLI agent contract
 
+Updated: 2026-12-06T20:30:59+00:00
+
+Signed repository acceptance logs are committed under docs/validation. Local APT/DNF tests preserve signature verification and install by package name. Fedora setup may use -y for metadata-key import only after the pinned fingerprint is verified. Private keys remain excluded from Git and the static site.
+
 Updated: 2026-12-06T20:28:06+00:00
 
 The owner now explicitly authorizes public GitHub distribution at BeratVural/wp-cli, including signed APT/RPM via GitHub Pages. This overrides earlier no-publishing defaults for this task. Keep upstream untouched. build-repositories.sh signs RPM packages, RPM repomd and APT releases; render-repository-site.py pins the public fingerprint and scopes client trust to wp-cli. Private signing material stays under gitignored .tools only; never push it or include it in a source archive. publish-github.sh uses explicit artifacts and no force push. Legacy upstream release workflow is gated to PalWorks/whatscli; this fork uses wp-cli-vVERSION tags.

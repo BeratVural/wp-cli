@@ -76,7 +76,7 @@ ascii=$(gpg --batch --show-keys --with-colons "$work/key.asc" | awk -F: '$1 == "
 [ "$ascii" = "$expected" ] || { echo 'RPM signing fingerprint mismatch; no changes made.' >&2; exit 1; }
 rpm --import "$work/key.asc"
 install -m 644 "$work/wp-cli.repo" /etc/yum.repos.d/wp-cli.repo
-dnf --disablerepo='*' --enablerepo=wp-cli --refresh makecache
+dnf -y --disablerepo='*' --enablerepo=wp-cli --refresh makecache
 printf 'Repository added. Install: sudo dnf install wp-cli\\n'
 '''
 (site/'setup-ubuntu.sh').write_text(ubuntu)

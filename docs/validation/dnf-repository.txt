@@ -1,0 +1,36 @@
+Updated: 2026-12-06T20:30:59+00:00
+
+Updating and loading repositories:
+ wp-cli                                 100% | 728.1 KiB/s |   3.6 KiB |  00m00s
+Importing OpenPGP key 0x9EBFDCC7:
+ UserID     : "WP CLI Repository (BeratVural GitHub distribution)"
+ Fingerprint: 313D5C51E735764F2AE04020AB1137759EBFDCC7
+ From       : file:///repo/wp-cli-signing-key.asc
+The key was successfully imported.
+ wp-cli                                 100% |   1.4 MiB/s |   4.4 KiB |  00m00s
+Repositories loaded.
+Package Arch   Version   Repository      Size
+Installing:
+ wp-cli x86_64 0:0.1.1-1 wp-cli      27.1 MiB
+
+Transaction Summary:
+ Installing:         1 package
+
+Total size of inbound packages is 16 MiB. Need to download 16 MiB.
+After this operation, 27 MiB extra will be used (install 27 MiB, remove 0 B).
+[1/1] wp-cli-0:0.1.1-1.x86_64           100% | 388.2 MiB/s |  16.3 MiB |  00m00s
+--------------------------------------------------------------------------------
+[1/1] Total                             100% | 379.2 MiB/s |  16.3 MiB |  00m00s
+Running transaction
+Importing OpenPGP key 0x9EBFDCC7:
+ UserID     : "WP CLI Repository (BeratVural GitHub distribution)"
+ Fingerprint: 313D5C51E735764F2AE04020AB1137759EBFDCC7
+ From       : file:///repo/wp-cli-signing-key.asc
+The key was successfully imported.
+[1/3] Verify package files              100% |  26.0   B/s |   1.0   B |  00m00s
+[2/3] Prepare transaction               100% | 333.0   B/s |   1.0   B |  00m00s
+[3/3] Installing wp-cli-0:0.1.1-1.x86_6 100% | 144.8 MiB/s |  27.1 MiB |  00m00s
+Complete!
+wp-cli 0.1.1 (linux/amd64; go1.27.4)
+wp-cli-0.1.1-1.x86_64
+Signed DNF repository install by package name passed.

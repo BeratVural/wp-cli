@@ -1,5 +1,9 @@
 # Validation and acceptance report
 
+Updated: 2026-12-06T20:30:59+00:00
+
+Signed repository acceptance passed: Ubuntu 24.04 installed wp-cli 0.1.1 by name using verified InRelease and package hashes; Fedora 44 installed it by name with both gpgcheck=1 and repo_gpgcheck=1. Tests used a loopback staging server, disposable containers and no personal state. gpgv verified APT and RPM metadata signatures. Public site/tracked-source checks found no private-key exports; private key permissions are 0700/0600. Evidence: docs/validation/apt-repository.txt and dnf-repository.txt.
+
 Updated: 2026-12-06T20:28:06+00:00
 
 Repository follow-up: complete Go race, vet and build checks passed after packaging changes; generated setup scripts pass sh -n. Repository signature and actual apt/dnf installation checks follow signed metadata generation. No real WhatsApp account is used.
