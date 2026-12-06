@@ -1,8 +1,12 @@
 # Validation and acceptance report
 
+Updated: 2026-12-06T20:04:21+00:00
+
+Package acceptance completed for Linux x86_64. Container tests validate installation and account-free commands; GNOME visual acceptance and live WhatsApp behavior remain user checks.
+
 Updated: 2026-12-06T20:00:30+00:00
 
-Distribution follow-up: full go test -race -count=1 -timeout=60s ./..., go vet ./..., go build ./..., SPDX, shell syntax and git diff checks passed. The four original Vural Rust frame tests pass. Production static-binary PTY checks cover preview, SIGTERM cleanup, opening-before-offline-TUI ordering, --no-intro and restored terminal modes (docs/validation/startup-pty.json). Temporary-prefix installer checks cover install, managed upgrade, uninstall and refusing an unmanaged command. The static binary executes version/doctor/account-free preview in Ubuntu 24.04 and Fedora 44 containers with networking disabled; personal data is not mounted. Native package installation checks follow artifact creation. No real WhatsApp account or media was used.
+Distribution follow-up: full go test -race -count=1 -timeout=60s ./..., go vet ./..., go build ./..., SPDX, shell syntax and git diff checks passed. The four original Vural Rust frame tests pass. Production static-binary PTY checks cover preview, SIGTERM cleanup, opening-before-offline-TUI ordering, --no-intro and restored terminal modes (docs/validation/startup-pty.json). Temporary-prefix installer checks cover install, managed upgrade, uninstall and refusing an unmanaged command. The static binary executes version/doctor/account-free preview in Ubuntu 24.04 and Fedora 44 containers with networking disabled; personal data is not mounted. Native DEB install/remove on Ubuntu 24.04 and RPM install/remove on Fedora 44 passed in network-disabled containers; wp-cli resolved to /usr/bin/wp-cli from /tmp and a synthetic user marker survived removal. The Ubuntu minimal image normally excludes documentation, so the test explicitly included /usr/share/doc/wp-cli. Evidence: docs/validation/ubuntu-package.txt and fedora-package.txt. The portable archive installer/uninstaller passed from extracted files. The shipped vendored source rebuilt a static binary with GOPROXY=off and GOSUMDB=off; source inspection found no SQLite databases or .git directory. Original Rust asset regeneration was byte-for-byte identical. No real WhatsApp account or media was used.
 
 Updated: 2026-12-06T18:12:06+00:00
 

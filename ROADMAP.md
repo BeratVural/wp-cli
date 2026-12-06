@@ -1,5 +1,9 @@
 # Two-phase delivery status
 
+Updated: 2026-12-06T20:04:21+00:00
+
+Fedora 44 RPM and Ubuntu 24.04 DEB install/remove checks passed in isolated containers. Portable installation and offline source rebuild also passed. Linux x86_64 release files are ready for the owner to distribute; live account acceptance remains per user.
+
 Updated: 2026-12-06T19:59:30+00:00
 
 Owner-requested distribution follow-up: Linux x86_64 static packaging and embedded Vural opening are implemented. Each user/device links independently; there is no shared team account or central service. Other CPU architectures remain outside this release. Automated checks use unpaired stores; live acceptance remains with users.

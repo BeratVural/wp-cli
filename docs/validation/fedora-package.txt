@@ -1,0 +1,19 @@
+Updated: 2026-12-06T20:04:21+00:00
+
+Verifying...                          ########################################
+Preparing...                          ########################################
+Updating / installing...
+wp-cli-0.1.0-1                        ########################################
+wp-cli 0.1.0 (linux/amd64; go1.27.4)
+platform: linux/amd64
+terminal: missing (optional for headless inspection)
+Wayland environment: missing (optional for headless inspection)
+D-Bus session environment: missing (optional for headless inspection) (reachability not tested)
+wl-copy: missing (optional for headless inspection)
+wl-paste: missing (optional for headless inspection)
+xdg-open: missing (optional for headless inspection)
+whatscli.config: not created
+session.db: not created
+session_meta.db: not created
+network/account: not contacted; SQLite is built into this binary via CGO
+Fedora package install, command resolution, inspection and uninstall passed.

@@ -8,8 +8,10 @@ command -v "$CC" >/dev/null 2>&1 || { echo 'Set CC to musl-gcc; see packaging/RE
 version=${WP_CLI_VERSION:-0.1.0}
 case "$version" in *[!0-9A-Za-z.+-]*|'') echo 'Invalid version' >&2; exit 1;; esac
 go_bin=${GO_BIN:-go}
+build_vcs=auto
+[ -e .git ] || build_vcs=false
 mkdir -p dist
-"$go_bin" build -trimpath -tags 'netgo osusergo' -ldflags "-s -w -X main.VERSION=$version -linkmode external -extldflags '-static'" -o dist/wp-cli.next .
+"$go_bin" build -buildvcs="$build_vcs" -trimpath -tags 'netgo osusergo' -ldflags "-s -w -X main.VERSION=$version -linkmode external -extldflags '-static'" -o dist/wp-cli.next .
 if readelf -l dist/wp-cli.next | grep -q INTERP; then
  echo 'Refusing a dynamically linked portable build.' >&2
  exit 1

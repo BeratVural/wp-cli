@@ -1,5 +1,9 @@
 # Changelog
 
+Updated: 2026-12-06T20:04:21+00:00
+
+Verified native package install/remove on Fedora 44 and Ubuntu 24.04, preserved synthetic user data, and rebuilt shipped sources offline. Source-archive builds skip unavailable VCS metadata.
+
 Updated: 2026-12-06T19:59:30+00:00
 
 Added portable wp-cli Linux x86_64 distribution: static musl CGO binary, Fedora RPM, Ubuntu DEB, safe user installer with managed upgrades and matching vendored source archives. Embedded the owner-provided Vural opening with responsive centered frames, darkorchid mark, terminal/signal cleanup and an account-free preview. New configurations use darkorchid accents; existing settings remain compatible.

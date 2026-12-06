@@ -1,5 +1,9 @@
 # WP CLI: Fedora ve Ubuntu kurulumu
 
+Updated: 2026-12-06T20:04:21+00:00
+
+Kurulum ve kaldırma Ubuntu 24.04 ve Fedora 44 konteynerlerinde doğrulandı. Taşınabilir kurulum ve verilen kaynaktan çevrimdışı derleme de geçti. GNOME görünümü ve gerçek WhatsApp hesabı davranışı kullanıcı testidir.
+
 Updated: 2026-12-06T19:59:30+00:00
 
 Paketler Linux x86_64 (Intel/AMD 64 bit) içindir. ARM cihazlarda bu binary kullanılamaz. Statik musl derlemesi sayesinde Fedora ve Ubuntu için aynı çalıştırılabilir dosya kullanılır. Go, Rust, Node veya tarayıcı kurmak gerekmez.

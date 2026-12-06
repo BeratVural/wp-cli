@@ -1,5 +1,9 @@
 # WP CLI: native WhatsApp terminal client
 
+Updated: 2026-12-06T20:04:21+00:00
+
+DEB/RPM installation and removal were verified in Ubuntu 24.04/Fedora 44 containers. Portable install/remove and an offline source rebuild also passed; desktop/live-account checks remain with users.
+
 Updated: 2026-12-06T19:59:30+00:00
 
 Distribution now uses the wp-cli command and portable Linux x86_64 packages.
